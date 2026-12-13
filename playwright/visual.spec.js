@@ -800,6 +800,50 @@ test('week compact event titles wrap inside their padded event boundary', async 
   expect(geometry.renderedTextRight).toBeLessThanOrEqual(geometry.contentRight + 1);
 });
 
+for (const prefix of ['badge_icon', 'friendly_name']) {
+  test(`regression 673: Month displays long titles after the ${prefix} prefix`, async ({ page }) => {
+    await page.setViewportSize({ width: 1120, height: 900 });
+    await page.goto(`file://${path.join(process.cwd(), 'playwright', 'ha-fixture.html')}`);
+    const summary = 'School orientation and parent information evening at the community center';
+    await page.evaluate((params) => window.renderCalendarCard(params), {
+      config: {
+        entities: ['calendar.family'],
+        default_view: 'month',
+        event_title_prefix: prefix,
+        calendar_names: { 'calendar.family': 'Family activities and school events' },
+        calendar_badge_icons: { 'calendar.family': 'mdi:home-heart' },
+        hide_event_calendar_bubble: true,
+        shorten_event_times: true,
+        event_color_mode: 'left-neutral',
+        event_color_bar_width: 5
+      },
+      events: {
+        'calendar.family': [
+          { summary, start: '2026-03-15T17:00:00Z', end: '2026-03-15T18:00:00Z' },
+          { summary, start: '2026-03-16', end: '2026-03-17' },
+          { summary, start: '2026-03-17', end: '2026-03-19' }
+        ]
+      }
+    });
+
+    const events = page.locator('skylight-calendar-card .event:not(.month-span-event-spacer)');
+    await expect(events).toHaveCount(3);
+    for (const event of await events.all()) {
+      const title = event.locator('.event-title-with-prefix');
+      await expect(title).toContainText(summary);
+      await expect(title.locator(prefix === 'badge_icon' ? '.event-title-prefix-badges' : '.event-title-prefix-friendly-name')).toBeVisible();
+
+      // The full title stays in the DOM even when hidden. Check that both the ellipsis
+      // and the first letters of the title affect what the browser actually paints.
+      const original = await event.screenshot();
+      const clipped = await event.screenshot({ style: '.event { text-overflow: clip !important; }' });
+      expect(clipped.equals(original)).toBe(false);
+      await title.evaluate((el) => { el.lastChild.textContent = 'WWWWWW' + el.lastChild.textContent; });
+      expect((await event.screenshot()).equals(original)).toBe(false);
+    }
+  });
+}
+
 test('week compact friendly-name prefixes reserve space for wrapped titles', async ({ page }) => {
   await page.setViewportSize({ width: 432, height: 900 });
   const fixtureUrl = `file://${path.join(process.cwd(), 'playwright', 'ha-fixture.html')}`;
