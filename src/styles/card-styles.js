@@ -1122,10 +1122,31 @@ export function getCardStyles() {
       }
 
       .event-title-with-prefix {
+        --event-title-gap: clamp(4px, calc(var(--event-bubble-font-size, 11px) * 0.3), 7px);
         display: inline-flex;
         align-items: center;
-        gap: clamp(4px, calc(var(--event-bubble-font-size, 11px) * 0.3), 7px);
+        gap: var(--event-title-gap);
         min-width: 0;
+      }
+
+      /* Let Month's single-line ellipsis truncate the text inside the prefix wrapper. */
+      .event > .event-title-with-prefix {
+        display: inline;
+      }
+
+      .event > .event-title-with-prefix > .event-title-prefix-badges,
+      .event > .event-title-with-prefix > .event-style-icon-before-title {
+        vertical-align: middle;
+        margin-inline-end: var(--event-title-gap);
+      }
+
+      .event > .event-title-with-prefix > .event-title-prefix-friendly-name {
+        display: inline-block;
+        vertical-align: bottom;
+        margin-inline-end: var(--event-title-gap);
+        max-width: 45%;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       .week-compact-event-title > .event-title-with-prefix {
