@@ -9,12 +9,10 @@ export function renderEventDetailsModal({
   visibleBadges,
   modalBadgeColor = event.color,
   modalBadgeTextColor = 'white',
-  capabilities,
-  hasUID,
+  modificationNotice,
   canEdit,
   canDelete,
   canForward,
-  canModify,
   hiddenActions = [],
   customColor = null,
   locationLinks = false,
@@ -127,15 +125,9 @@ export function renderEventDetailsModal({
           </div>
         ` : ''}
 
-        ${!canModify && !capabilities.isReadonly && capabilities.isGoogleCalendar ? `
+        ${modificationNotice ? `
           <div class="info-banner warning">
-            <strong>${t('googleCalendarLimitationTitle')}</strong> ${t('googleCalendarLimitationBody')}
-          </div>
-        ` : ''}
-
-        ${!canModify && !hasUID && !capabilities.isGoogleCalendar ? `
-          <div class="info-banner warning">
-            <strong>${t('cannotModifyTitle')}</strong> ${t('cannotModifyBody')}
+            <strong>${t('cannotModifyTitle')}</strong> ${t(modificationNotice)}
           </div>
         ` : ''}
 
