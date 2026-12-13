@@ -2868,3 +2868,38 @@ for (const view of ['month', 'week-compact', 'week-standard', 'agenda']) {
     expect(await card.evaluate(el => el._events.map(event => event.summary).sort())).toEqual(cases.map(([source]) => source).sort());
   });
 }
+
+test('regression 162: create-only CalDAV never offers edits, including in a combined event', async ({ page }) => {
+  await page.goto(`file://${path.join(process.cwd(), 'playwright', 'ha-fixture.html')}`);
+  const card = page.locator('skylight-calendar-card');
+  const coffee = baseEvents['calendar.family'][0];
+  const states = {
+    'calendar.family': { entity_id: 'calendar.family', attributes: { friendly_name: 'iCloud', supported_features: 1 } }
+  };
+  for (const uid of [undefined, 'icloud-uid']) {
+    await page.evaluate(params => window.renderCalendarCard(params), {
+      config: { entities: ['calendar.family'], default_view: 'month', enable_event_management: true },
+      events: { 'calendar.family': [{ ...coffee, uid }] }, states
+    });
+    await expect(card.locator('#add-event-btn')).toBeVisible();
+    await card.locator('.event').filter({ hasText: 'Coffee' }).click();
+    await expect(card.locator('#modal-content')).toContainText('does not support editing or deleting');
+    await expect(card.locator('#modal-content')).not.toContainText('UID');
+    await expect(card.locator('#edit-event-btn, #delete-event-btn')).toHaveCount(0);
+    await expect(card.locator('#custom-color-btn')).toBeVisible();
+  }
+
+  for (const action of ['edit', 'delete']) {
+    await page.evaluate(params => window.renderCalendarCard(params), {
+      config: { entities: ['calendar.family', 'calendar.work'], default_view: 'month', combine_calendars: true },
+      events: { 'calendar.family': [coffee], 'calendar.work': [{ ...coffee, uid: 'local-uid' }] }, states
+    });
+    await card.locator('.event').filter({ hasText: 'Coffee' }).click();
+    await card.locator(`#${action}-event-btn`).click();
+    await expect(card.locator(`.combined-${action}-option`)).toHaveCount(1);
+    await expect(card.locator('.recurring-option-title')).toHaveText('Work');
+    await card.locator(`#confirm-combined-${action}-btn`).click();
+    if (action === 'edit') await expect(card.locator('#event-calendar')).toHaveValue('calendar.work');
+    else await expect(card.locator('#confirm-delete-btn')).toBeVisible();
+  }
+});

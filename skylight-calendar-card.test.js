@@ -1624,7 +1624,7 @@ test('hide_event_actions hides configured event detail actions without changing 
     hide_event_actions: ['delete', 'custom_color', 'forward']
   });
   card.getWritableCalendars = () => ['calendar.family'];
-  card._calendarCapabilities = { 'calendar.family': {} };
+  card._calendarCapabilities = { 'calendar.family': { canUpdate: true, canDelete: true } };
   let harness = createModalHarness(card);
   const event = { ...locationEvent(), uid: 'evt-1' };
 
@@ -1645,7 +1645,7 @@ test('hide_event_actions hides configured event detail actions without changing 
     hide_event_actions: ['delete', 'custom_color', 'forward', 'edit']
   });
   allHidden.getWritableCalendars = () => ['calendar.family'];
-  allHidden._calendarCapabilities = { 'calendar.family': {} };
+  allHidden._calendarCapabilities = { 'calendar.family': { canUpdate: true, canDelete: true } };
   harness = createModalHarness(allHidden);
   allHidden.showEventModal(event);
 
@@ -1659,7 +1659,7 @@ test('disable_event_creation hides Forward while preserving edit and delete acti
     disable_event_creation: true
   });
   card.getWritableCalendars = () => ['calendar.family'];
-  card._calendarCapabilities = { 'calendar.family': {} };
+  card._calendarCapabilities = { 'calendar.family': { canUpdate: true, canDelete: true } };
   const harness = createModalHarness(card);
   const event = { ...locationEvent(), uid: 'evt-1' };
 
@@ -3020,14 +3020,15 @@ test('checkAllCalendarCapabilities marks google, caldav, and local capabilities 
     readonly_calendars: ['calendar.caldav_work']
   });
   card._hass = { states: {
-    'calendar.google_home': { attributes: { integration: 'google', supported_features: 0 } },
-    'calendar.caldav_work': { attributes: { supported_features: 2 } },
-    'calendar.local_family': { attributes: { supported_features: 6 } }
+    'calendar.google_home': { attributes: { integration: 'google', supported_features: 3 } },
+    'calendar.caldav_work': { attributes: { supported_features: 1 } },
+    'calendar.local_family': { attributes: { supported_features: 7 } }
   } };
 
   await card.checkAllCalendarCapabilities();
 
-  assert.equal(card._calendarCapabilities['calendar.google_home'].isGoogleCalendar, true);
+  assert.deepEqual(card.getWritableCalendars(), ['calendar.google_home', 'calendar.local_family']);
+  assert.equal(card._calendarCapabilities['calendar.google_home'].canDelete, true);
   assert.equal(card._calendarCapabilities['calendar.google_home'].canUpdate, false);
   assert.equal(card._calendarCapabilities['calendar.caldav_work'].isReadonly, true);
   assert.equal(card._calendarCapabilities['calendar.local_family'].canUpdate, true);
@@ -7503,7 +7504,8 @@ for (const calendarType of [
 ]) {
   for (const recurrence of recurrenceCases()) {
     test(`createEvent ${calendarType.integration} - ${recurrence.name}`, async () => {
-      const card = makeCard();
+      const card = makeCard({ entities: [calendarType.id] });
+      card._calendarCapabilities[calendarType.id] = { canCreate: true };
       const sent = [];
       const calls = [];
       card._hass = {
@@ -7533,10 +7535,10 @@ for (const calendarType of [
     });
 
     test(`updateEvent ${calendarType.integration} - ${recurrence.name}`, async () => {
-      const card = makeCard();
+      const card = makeCard({ entities: [calendarType.id] });
+      card._calendarCapabilities[calendarType.id] = { canUpdate: true };
       const sent = [];
       const calls = [];
-      card._calendarCapabilities[calendarType.id] = { canUpdate: true };
       card._hass = {
         connection: { sendMessagePromise: async (payload) => sent.push(payload) },
         services: { calendar: { update_event: {} } },
@@ -7570,7 +7572,8 @@ for (const calendarType of [
     });
 
     test(`deleteEvent ${calendarType.integration} - ${recurrence.name}`, async () => {
-      const card = makeCard();
+      const card = makeCard({ entities: [calendarType.id] });
+      card._calendarCapabilities[calendarType.id] = { canDelete: true };
       const sent = [];
       const originalConsoleLog = console.log;
       console.log = () => {};
@@ -7602,10 +7605,10 @@ for (const calendarType of [
 }
 
 const makeUpdateEventCard = ({ wsError = null, serviceError = null, updateService, connection = true } = {}) => {
-  const card = makeCard();
+  const card = makeCard({ entities: ['calendar.caldav_work'] });
   const sent = [];
   const calls = [];
-  card._calendarCapabilities['calendar.caldav_work'] = { canUpdate: true };
+  card._calendarCapabilities['calendar.caldav_work'] = { canUpdate: true, canCreate: true, canDelete: true };
   card._hass = {
     connection: connection ? {
       sendMessagePromise: async (payload) => {
@@ -11396,4 +11399,131 @@ test('Daylight Import refreshes the Agenda period label after restoring its scro
     card.restoreDaylightImportScroll();
     assert.equal(observed, 500);
   } finally {window.requestAnimationFrame = previousRaf;}
+});
+
+function makeCapabilityCard(features, config = {}) {
+  const card = makeCard({ entities: Object.keys(features), ...config });
+  const writes = [];
+  card._hass = {
+    states: Object.fromEntries(Object.entries(features).map(([id, mask]) =>
+      [id, { attributes: { supported_features: mask } }])),
+    callService: async (_, service) => writes.push(service),
+    connection: { sendMessagePromise: async payload => writes.push(payload.type) }
+  };
+  card.checkAllCalendarCapabilities();
+  return { card, writes };
+}
+
+test('calendar feature masks independently control creation, editing and deletion', () => {
+  for (const [mask, create, edit, remove] of [
+    [0, false, false, false], [1, true, false, false], [2, false, false, true],
+    [3, true, true, true], [4, false, true, false], [5, true, true, false],
+    [6, false, true, true], [7, true, true, true], [undefined, false, false, false]
+  ]) {
+    const { card } = makeCapabilityCard({ 'calendar.family': mask });
+    const { content } = createModalHarness(card);
+    card.showEventModal({ ...locationEvent(), uid: 'uid' });
+    assert.equal(card.canCreateEvents(), create, 'create mask ' + mask);
+    assert.equal(content.innerHTML.includes('id="edit-event-btn"'), edit, 'edit mask ' + mask);
+    assert.equal(content.innerHTML.includes('id="delete-event-btn"'), remove, 'delete mask ' + mask);
+  }
+});
+
+test('CalDAV with or without UID explains the provider limit and never replaces the event', async () => {
+  const { card, writes } = makeCapabilityCard({ 'calendar.family': 1 });
+  const { content } = createModalHarness(card);
+  for (const uid of [undefined, 'apple-uid']) {
+    const event = { ...locationEvent(), uid };
+    card.showEventModal(event);
+    assert.ok(content.innerHTML.includes(card.t('calendarModificationUnsupported')));
+    assert.doesNotMatch(content.innerHTML, /UID|recreate|id="(edit|delete)-event-btn"/);
+    for (const rrule of [undefined, 'FREQ=WEEKLY']) {
+      await assert.rejects(card.updateEvent({ ...event, rrule }, event.entityId, event));
+    }
+    await assert.rejects(card.deleteEvent(event.entityId, uid));
+  }
+  assert.deepEqual(writes, []);
+  await card.createEvent('calendar.family', locationEvent());
+  assert.deepEqual(writes, ['create_event']);
+});
+
+test('missing UID is relevant only when a modification would otherwise be possible', () => {
+  for (const config of [{}, { readonly_calendars: ['calendar.family'] }, { enable_event_management: false }]) {
+    const { card } = makeCapabilityCard({ 'calendar.family': 7 }, config);
+    const { content } = createModalHarness(card);
+    for (const uid of [undefined, '', '  ']) {
+      card.showEventModal({ ...locationEvent(), uid });
+      assert.equal(content.innerHTML.includes('UID'), Object.keys(config).length === 0);
+    }
+    assert.doesNotMatch(content.innerHTML, /id="(edit|delete)-event-btn"/);
+  }
+});
+
+test('mixed combined events restrict edit and delete selection to eligible visible copies', () => {
+  const { card } = makeCapabilityCard({
+    'calendar.family': 1, 'calendar.edit': 4, 'calendar.remove': 2, 'calendar.hidden': 7,
+    'calendar.readonly': 7, 'calendar.no_uid': 7
+  }, { readonly_calendars: ['calendar.readonly'] });
+  card._hiddenCalendars.add('calendar.hidden');
+  const sourceEvents = card._config.entities.map(entityId => ({
+    ...locationEvent(), entityId, summary: entityId, uid: entityId === 'calendar.no_uid' ? null : entityId
+  }));
+  const event = { ...sourceEvents[0], isCombinedCalendarEvent: true, sourceEvents };
+  for (const [action, eligible] of [['edit', 'calendar.edit'], ['delete', 'calendar.remove']]) {
+    const { content, handlers } = createModalHarness(card);
+    card.showEventModal(event);
+    assert.doesNotMatch(content.innerHTML, /Cannot Modify/);
+    handlers[action + '-event-btn']();
+    for (const { entityId } of sourceEvents) {
+      assert.equal(content.innerHTML.includes(entityId), entityId === eligible, entityId);
+    }
+  }
+});
+
+test('create and delete without update retains replacement edits, while native update preserves UID', async () => {
+  for (const [mask, expected] of [[3, ['create_event', 'calendar/event/delete']], [4, ['calendar/event/update']]]) {
+    const { card, writes } = makeCapabilityCard({ 'calendar.family': mask });
+    const event = { ...locationEvent(), uid: 'uid' };
+    await card.updateEvent(event, event.entityId, event);
+    assert.deepEqual(writes, expected);
+  }
+});
+
+test('update rejection cannot create a replacement without delete, including the edit form error path', async () => {
+  const { card, writes } = makeCapabilityCard({ 'calendar.family': 5 });
+  card._hass.connection.sendMessagePromise = async payload => {
+    writes.push(payload.type);
+    throw notSupportedError;
+  };
+  const event = { ...locationEvent(), uid: 'uid' };
+  await withSilencedConsole(() => assert.rejects(card.updateEvent(event, event.entityId, event)));
+  assert.deepEqual(writes, ['calendar/event/update']);
+  const form = createEventFormHarness({ mode: 'edit' });
+  form.card.updateEvent = async () => { throw new Error(form.card.t('calendarNoModifyError')); };
+  form.card.createEvent = async () => writes.push('unexpected create');
+  form.card.showFormError = () => {};
+  await withSilencedConsole(() => form.handlers.submit({ preventDefault() {} }));
+  assert.deepEqual(writes, ['calendar/event/update']);
+});
+
+test('moves check both calendars before writing and discard stale capabilities', async () => {
+  const { card, writes } = makeCapabilityCard({ 'calendar.family': 7, 'calendar.other': 4 });
+  const event = { ...locationEvent(), uid: 'uid' };
+  await assert.rejects(card.updateEvent(event, 'calendar.other', event));
+  card._hass.states['calendar.other'].attributes.supported_features = 1;
+  card.setConfig({ entities: ['calendar.family', 'calendar.other'], readonly_calendars: ['calendar.family'] });
+  await assert.rejects(card.updateEvent(event, 'calendar.other', event));
+  await assert.rejects(card.deleteEvent(event.entityId, event.uid));
+  delete card._hass.states['calendar.family'];
+  card.checkAllCalendarCapabilities();
+  assert.equal(card._calendarCapabilities['calendar.family'], undefined);
+  assert.deepEqual(writes, []);
+});
+
+test('replacement can move an event to a create-only calendar but cannot move it back', async () => {
+  const { card, writes } = makeCapabilityCard({ 'calendar.family': 7, 'calendar.icloud': 1 });
+  const event = { ...locationEvent(), uid: 'uid' };
+  await card.updateEvent(event, 'calendar.icloud', event);
+  await assert.rejects(card.updateEvent({ ...event, entityId: 'calendar.icloud' }, 'calendar.family', event));
+  assert.deepEqual(writes, ['create_event', 'calendar/event/delete']);
 });

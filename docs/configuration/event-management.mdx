@@ -14,16 +14,16 @@ What you can do from inside the card depends on the underlying Home Assistant ca
 | --- | :-: | :-: | :-: |
 | **Local Calendar** (Home Assistant built-in) | ✅ | ✅ | ✅ |
 | **Google Calendar** | ✅ | ✅ \* | ✅ |
-| **CalDAV** | ✅ | \* | \* |
+| **Built-in CalDAV** (including iCloud) | ✅ | ❌ | ❌ |
 
 <Note>
-  **\* Google Calendar edits use a safe create-then-delete flow.** The Home Assistant Google Calendar integration does not expose a true update operation, so the card simulates editing by creating a new event with your changes and then deleting the original. From the user's perspective the event appears edited; under the hood it is a brand new event.
-
-  One side effect: the event's UID changes, and any external links or integrations that reference the original UID will need to be updated.
+  **\* Google Calendar** supports creating and deleting events. When an integration lacks direct updates, Daylight can replace an event only if it can both create the replacement and delete the original. Replacement changes the UID and can break links to the original event.
 </Note>
 
 <Note>
-  **CalDAV is version dependent.** The card can always add new events to a CalDAV calendar, but editing and deleting existing events is dependent on the CalDAV version. The card reads those capabilities and shows Edit/Delete buttons accordingly.
+  **CalDAV** in Home Assistant Core 2026.12 supports creating events only. Even when Home Assistant supplies a UID, use the source calendar app to edit or delete those events. Recreating an event can leave a duplicate.
+
+  For combined events, Daylight lists only the visible copies that support the selected action. Calendars marked read-only stay excluded.
 </Note>
 
 ## Creating Events
@@ -203,7 +203,7 @@ event_time_step: 5
 </Tip>
 
 <Warning>
-  Some events created outside of Home Assistant — for example, events imported from an ICS file or synced from third-party integrations — may be missing a UID field. Without a UID, the card cannot uniquely identify the event and will show a "Cannot Modify" notice instead of Edit and Delete buttons. If you need to modify such an event, recreate it directly from the card or from the source calendar application.
+  If a calendar supports editing or deletion but Home Assistant omits the event ID (UID), Daylight hides those actions for that event. Use the source calendar app to make changes.
 </Warning>
 
 ## Daylight Import

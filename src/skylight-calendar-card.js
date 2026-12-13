@@ -1057,6 +1057,7 @@ class SkylightCalendarCard extends HTMLElement {
     const language = resolveLanguage(config.language || this._hass?.language || this._hass?.locale?.language);
     this._hasCustomTitle = config.title !== undefined && config.title !== null;
     this._config = this.normalizeConfig(config, language);
+    this.checkAllCalendarCapabilities();
     this._viewMode = this._config.default_view;
     this.applyThemeMode(this._config.color_scheme);
     this._hiddenCalendars = this.getDefaultHiddenCalendarSet();
@@ -1116,10 +1117,9 @@ class SkylightCalendarCard extends HTMLElement {
       }
     }
 
-    // Check calendar capabilities when hass is set
-    if (!oldHass || this._hass !== oldHass) {
-      this.checkAllCalendarCapabilities();
-    }
+    const couldCreate = this.canCreateEvents();
+    this.checkAllCalendarCapabilities();
+    if (couldCreate !== this.canCreateEvents()) shouldRender = true;
 
     if (this._themeMode === DEFAULT_THEME_MODE) {
       const hassDarkMode = this._hass?.themes?.darkMode;
@@ -1195,29 +1195,41 @@ class SkylightCalendarCard extends HTMLElement {
     }
   }
 
-  async checkAllCalendarCapabilities() {
-    if (!this._hass) return;
-
-    for (const entityId of this._config.entities) {
-      const entity = this._hass.states[entityId];
-      if (entity) {
-        const features = entity.attributes?.supported_features || 0;
-
-        // Check if this is a Google Calendar (which doesn't support UPDATE/DELETE services)
-        const isGoogleCalendar = entityId.includes('google') ||
-                                 entity.attributes?.integration === 'google';
-
-        this._calendarCapabilities[entityId] = {
-          canCreate: true, // Most calendars support creation
-          canUpdate: (features & 2) !== 0, // UPDATE_EVENT = 2
-          canDelete: (features & 4) !== 0, // DELETE_EVENT = 4
-          isReadonly: this._config.readonly_calendars.includes(entityId),
-          isGoogleCalendar: isGoogleCalendar // Track Google Calendar separately
-        };
-      }
+  checkAllCalendarCapabilities() {
+    // Rebuild on both state and config changes so removed or read-only calendars
+    // cannot retain permissions from an earlier dashboard configuration.
+    this._calendarCapabilities = {};
+    for (const entityId of this._config?.entities || []) {
+      const entity = this._hass?.states?.[entityId];
+      if (!entity) continue;
+      const features = entity.attributes?.supported_features ?? 0;
+      this._calendarCapabilities[entityId] = {
+        canCreate: (features & 1) !== 0, // CalendarEntityFeature.CREATE_EVENT
+        canDelete: (features & 2) !== 0, // DELETE_EVENT
+        canUpdate: (features & 4) !== 0, // UPDATE_EVENT
+        isReadonly: this._config.readonly_calendars.includes(entityId)
+      };
     }
   }
 
+  getEventActions(event) {
+    const caps = this._calendarCapabilities[event.entityId];
+    if (!this._config.enable_event_management || !caps || caps.isReadonly) {
+      return { canEdit: false, canDelete: false };
+    }
+    // A create-only provider (e.g. CalDAV) cannot replace the original, even
+    // when it returns a UID. Google supports replacement via create + delete.
+    if (!caps.canUpdate && !caps.canDelete) {
+      return { canEdit: false, canDelete: false, notice: 'calendarModificationUnsupported' };
+    }
+    if (!event.uid || !String(event.uid).trim()) {
+      return { canEdit: false, canDelete: false, notice: 'cannotModifyBody' };
+    }
+    return {
+      canEdit: caps.canUpdate || (caps.canCreate && caps.canDelete),
+      canDelete: caps.canDelete
+    };
+  }
 
   normalizeColorMap(colorMap) {
     return normalizeColorMapHelper(colorMap, {
@@ -6884,19 +6896,15 @@ class SkylightCalendarCard extends HTMLElement {
     const content = this.getRootElementById('modal-content');
     this.applyEventModalSizeClass(content);
 
-    const writableCalendars = this.getWritableCalendars();
-    if (writableCalendars.length === 0) {
-      this.showError(this.t('noWritableCalendars'));
-      return;
-    }
-
-    const selectedEditTargets = Array.isArray(this._combinedEditTargets) && this._combinedEditTargets.length > 0
-      ? this._combinedEditTargets
-      : null;
-    const selectedCombinedCalendarIds = selectedEditTargets
-      ? Array.from(new Set(selectedEditTargets.map(target => target.entityId))).filter((entityId) => writableCalendars.includes(entityId))
-      : [];
-    const visibleCalendarOptions = selectedCombinedCalendarIds.length > 0 ? selectedCombinedCalendarIds : writableCalendars;
+    // In-place updates do not require create support. Moving also requires
+    // deletion on the source and creation on the destination.
+    const selectedCombinedCalendarIds = [...new Set(
+      (this._combinedEditTargets || []).map(target => target.entityId)
+    )];
+    const destinations = this.getEventActions(event).canDelete ? this.getWritableCalendars() : [];
+    const visibleCalendarOptions = selectedCombinedCalendarIds.length
+      ? selectedCombinedCalendarIds
+      : destinations.includes(event.entityId) ? destinations : [event.entityId, ...destinations];
 
     const recurrenceData = this.parseRRule(event.rrule || '', startDate);
     const isRecurring = !!event.rrule;
@@ -7080,22 +7088,6 @@ class SkylightCalendarCard extends HTMLElement {
             .catch((refreshError) => console.error('Failed to refresh after unconfirmed update:', refreshError));
         }
 
-        // Safety net: if edit was blocked by capability detection, still try create+delete.
-        // Some integrations misreport update/delete support even though create+delete works.
-        if (error.message === this.t('calendarNoModifyError')) {
-          try {
-            await this.createEvent(calendarId, eventData);
-            await this.deleteEvent(event.entityId, event.uid, event.recurrence_id);
-            modal.classList.remove('show');
-            this._lastFetch = null;
-            await this.updateEvents({ preserveScroll: this._viewMode === 'agenda' });
-            this.safeReturnToList(onSaved);
-            return;
-          } catch (fallbackError) {
-            console.error('Safety-net create+delete fallback failed:', fallbackError);
-          }
-        }
-
         this._combinedEditTargets = null;
         this._combinedDeleteTargets = null;
         this.showFormError(errorDiv, error.message || this.t('failedUpdateEvent'));
@@ -7124,12 +7116,16 @@ class SkylightCalendarCard extends HTMLElement {
       throw new Error(this.t('missingUidError'));
     }
 
-    const { isRecurringUpdate, recurrenceId, recurrenceRange } = getRecurringUpdateControls(originalEvent, eventData, editScope);
+    const actions = this.getEventActions(originalEvent);
+    if (movingCalendar ? !actions.canDelete : !actions.canEdit) {
+      throw new Error(this.t('calendarNoModifyError'));
+    }
+    const { recurrenceId, recurrenceRange } = getRecurringUpdateControls(originalEvent, eventData, editScope);
 
     // Prefer the Calendar WebSocket API (the one the HA calendar panel uses) for every in-place
     // edit on a calendar that supports UPDATE_EVENT. It keeps the event UID and does not depend
     // on whichever integration happens to own the calendar.update_event service name.
-    const useWebSocketUpdate = (isRecurringUpdate || capabilities.canUpdate) && !movingCalendar;
+    const useWebSocketUpdate = capabilities.canUpdate && !movingCalendar;
     if (useWebSocketUpdate && this._hass.connection?.sendMessagePromise) {
       const wsPayload = buildUpdateEventWebSocketPayload(originalEvent, eventData, recurrenceId, recurrenceRange);
 
@@ -7166,8 +7162,11 @@ class SkylightCalendarCard extends HTMLElement {
       console.debug('calendar.update_event service unavailable, using create+delete fallback');
     }
 
-    // Fallback: Create new event and then delete old one
-    // This prevents data loss when create fails on calendars without UPDATE support
+    // Check both sides before creating anything, including after a rejected
+    // update. A missing DELETE_EVENT would leave a duplicate behind.
+    if (!this.getEventActions(originalEvent).canDelete || !this.getWritableCalendars().includes(newCalendarId)) {
+      throw new Error(this.t('calendarNoModifyError'));
+    }
 
     try {
       // Create in destination calendar first (might be same or different)
@@ -7193,6 +7192,10 @@ class SkylightCalendarCard extends HTMLElement {
   async deleteEvent(calendarId, uid, recurrenceId = null, recurrenceRange = null) {
     if (!this._hass) {
       throw new Error(this.t('homeAssistantUnavailable'));
+    }
+
+    if (!this.getEventActions({ entityId: calendarId, uid }).canDelete) {
+      throw new Error(this.t('calendarNoModifyError'));
     }
 
     // Try WebSocket API first (works for Google Calendar and others)
@@ -7223,6 +7226,10 @@ class SkylightCalendarCard extends HTMLElement {
   async createEvent(calendarId, eventData) {
     if (!this._hass) {
       throw new Error(this.t('homeAssistantUnavailable'));
+    }
+
+    if (!this._config.enable_event_management || !this.getWritableCalendars().includes(calendarId)) {
+      throw new Error(this.t('noWritableCalendars'));
     }
 
     const isRecurring = !!eventData.rrule;
@@ -7442,7 +7449,8 @@ class SkylightCalendarCard extends HTMLElement {
     const content = this.getRootElementById('modal-content');
     this.applyEventModalSizeClass(content);
 
-    const sourceEvents = (event.sourceEvents || []).filter(sourceEvent => !this._hiddenCalendars.has(sourceEvent.entityId));
+    const sourceEvents = this.getVisibleCombinedSourceEvents(event)
+      .filter(source => this.getEventActions(source).canEdit);
 
     content.innerHTML = `
       <div class="confirm-dialog">
@@ -7496,7 +7504,8 @@ class SkylightCalendarCard extends HTMLElement {
     const content = this.getRootElementById('modal-content');
     this.applyEventModalSizeClass(content);
 
-    const sourceEvents = (event.sourceEvents || []).filter(sourceEvent => !this._hiddenCalendars.has(sourceEvent.entityId));
+    const sourceEvents = this.getVisibleCombinedSourceEvents(event)
+      .filter(source => this.getEventActions(source).canDelete);
 
     content.innerHTML = `
       <div class="confirm-dialog">
@@ -7771,7 +7780,6 @@ class SkylightCalendarCard extends HTMLElement {
 
     // Get calendar info and capabilities
     const calendarName = this.getCalendarName(event.entityId);
-    const capabilities = this._calendarCapabilities[event.entityId] || {};
     const visibleSourceEvents = this.getVisibleCombinedSourceEvents(event);
     const visibleBadges = this.getModalCalendarBadgesForEvent(event)
       .map((calendar) => {
@@ -7787,18 +7795,13 @@ class SkylightCalendarCard extends HTMLElement {
       });
     const modalBadgeColor = this.getEffectiveEventColor(event) || event.color;
 
-    // For edit/delete to work, we need:
-    // 1. Event management enabled
-    // 2. Calendar not read-only
-    // 3. Event has a UID (required for modifications)
-    const hasUID = event.uid !== undefined && event.uid !== null && event.uid !== '';
-    const canModify = this._config.enable_event_management &&
-                     !capabilities.isReadonly &&
-                     hasUID;
-
-    // WebSocket delete works for Google Calendar and other integrations
-    const canEdit = canModify;
-    const canDelete = canModify; // WebSocket delete works for all calendars including Google
+    const combined = event.isCombinedCalendarEvent && Array.isArray(event.sourceEvents);
+    const actions = (combined ? visibleSourceEvents : [event]).map(source => this.getEventActions(source));
+    const canEdit = actions.some(action => action.canEdit);
+    const canDelete = actions.some(action => action.canDelete);
+    const modificationNotice = canEdit || canDelete
+      ? null
+      : actions.find(action => action.notice)?.notice;
     const canForward = this.canCreateEvents();
 
     content.innerHTML = renderEventDetailsModal({
@@ -7810,12 +7813,10 @@ class SkylightCalendarCard extends HTMLElement {
       visibleBadges,
       modalBadgeColor,
       modalBadgeTextColor: this.getContractColor(modalBadgeColor),
-      capabilities,
-      hasUID,
+      modificationNotice,
       canEdit,
       canDelete,
       canForward,
-      canModify,
       hiddenActions: this._config.hide_event_actions,
       customColor: this.getCustomEventColor(event),
       locationLinks: this._config.location_links === true,
@@ -7869,7 +7870,7 @@ class SkylightCalendarCard extends HTMLElement {
       this._activeModalBackHandler = null;
       this._eventLocationActionsExpanded = false;
       modal.classList.remove('show');
-      if (event.isCombinedCalendarEvent && Array.isArray(event.sourceEvents) && event.sourceEvents.length > 1) {
+      if (combined) {
         this.showCombinedEditSelectionModal(event, startDate, endDate, isAllDay, onSaved);
         return;
       }
@@ -7909,7 +7910,7 @@ class SkylightCalendarCard extends HTMLElement {
       this._activeModalBackHandler = null;
       this._eventLocationActionsExpanded = false;
       modal.classList.remove('show');
-      if (event.isCombinedCalendarEvent && Array.isArray(event.sourceEvents) && event.sourceEvents.length > 1) {
+      if (combined) {
         this.showCombinedDeleteSelectionModal(event, onSaved);
         return;
       }

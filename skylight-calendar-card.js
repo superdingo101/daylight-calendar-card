@@ -7071,10 +7071,9 @@ const TRANSLATIONS = {
       recurrence: 'Recurrence',
       recurringEvent: 'Recurring Event',
       unknownAttendee: 'Unknown',
-      googleCalendarLimitationTitle: 'ℹ️ Google Calendar Limitation:',
-      googleCalendarLimitationBody: 'Editing events is not currently supported for Google Calendar through Home Assistant. You can delete events from here, but to edit please use the Google Calendar app or website.',
+      calendarModificationUnsupported: 'Home Assistant does not support editing or deleting events on this calendar.',
       cannotModifyTitle: 'ℹ️ Cannot Modify:',
-      cannotModifyBody: 'This event is missing required information (UID) for editing or deletion. You may need to recreate it.',
+      cannotModifyBody: 'Home Assistant did not provide the event ID (UID) needed to edit or delete this event.',
       untitledEvent: 'Untitled Event',
       noWritableCalendars: 'No writable calendars available',
       eventTitleRequired: 'Event title is required',
@@ -7088,7 +7087,7 @@ const TRANSLATIONS = {
       homeAssistantUnavailable: 'Home Assistant not available',
       googleCalendarEditError: 'Google Calendar does not support editing events through Home Assistant. Please use the Google Calendar app or website.',
       missingUidError: 'This event is missing required information (UID) and cannot be edited.',
-      calendarNoModifyError: 'This calendar does not support event modifications. Try creating a new event instead.',
+      calendarNoModifyError: 'This calendar does not support event modifications.',
       createEventServiceError: 'Failed to create event',
       deleteEventServiceError: 'Failed to delete event',
       updateEventServiceError: 'Failed to update event. The calendar may not support modifications.',
@@ -7200,10 +7199,9 @@ const TRANSLATIONS = {
       recurrence: 'Récurrence',
       recurringEvent: 'Événement récurrent',
       unknownAttendee: 'Inconnu',
-      googleCalendarLimitationTitle: 'ℹ️ Limitation Google Agenda :',
-      googleCalendarLimitationBody: "La modification des événements n'est pas prise en charge pour Google Agenda via Home Assistant. Vous pouvez supprimer des événements ici, mais pour les modifier veuillez utiliser l'application ou le site Google Agenda.",
+      calendarModificationUnsupported: 'Home Assistant ne permet pas de modifier ou de supprimer les événements de ce calendrier.',
       cannotModifyTitle: 'ℹ️ Impossible de modifier :',
-      cannotModifyBody: 'Cet événement ne contient pas les informations requises (UID) pour être modifié ou supprimé. Vous devrez peut-être le recréer.',
+      cannotModifyBody: 'Home Assistant n’a pas fourni l’identifiant (UID) nécessaire pour modifier ou supprimer cet événement.',
       untitledEvent: 'Événement sans titre',
       noWritableCalendars: 'Aucun calendrier modifiable disponible',
       eventTitleRequired: "Le titre de l'événement est requis",
@@ -7217,7 +7215,7 @@ const TRANSLATIONS = {
       homeAssistantUnavailable: "Home Assistant n'est pas disponible",
       googleCalendarEditError: "Google Agenda ne permet pas la modification des événements via Home Assistant. Veuillez utiliser l'application ou le site Google Agenda.",
       missingUidError: 'Cet événement ne contient pas les informations requises (UID) et ne peut pas être modifié.',
-      calendarNoModifyError: "Ce calendrier ne prend pas en charge les modifications d'événements. Essayez plutôt de créer un nouvel événement.",
+      calendarNoModifyError: "Ce calendrier ne prend pas en charge les modifications d'événements.",
       createEventServiceError: "Impossible de créer l'événement",
       deleteEventServiceError: "Impossible de supprimer l'événement",
       updateEventServiceError: "Impossible de modifier l'événement. Le calendrier ne prend peut-être pas en charge les modifications.",
@@ -7329,10 +7327,9 @@ const TRANSLATIONS = {
       recurrence: 'Wiederholung',
       recurringEvent: 'Wiederkehrender Termin',
       unknownAttendee: 'Unbekannt',
-      googleCalendarLimitationTitle: 'ℹ️ Google-Kalender-Einschränkung:',
-      googleCalendarLimitationBody: 'Das Bearbeiten von Terminen wird für Google Kalender in Home Assistant derzeit nicht unterstützt. Sie können Termine hier löschen, zum Bearbeiten nutzen Sie bitte die Google Kalender App oder Website.',
+      calendarModificationUnsupported: 'Home Assistant unterstützt das Bearbeiten oder Löschen von Terminen in diesem Kalender nicht.',
       cannotModifyTitle: 'ℹ️ Kann nicht bearbeitet werden:',
-      cannotModifyBody: 'Diesem Ereignis fehlen erforderliche Informationen (UID) zum Bearbeiten oder Löschen. Möglicherweise müssen Sie es neu erstellen.',
+      cannotModifyBody: 'Home Assistant hat die zum Bearbeiten oder Löschen benötigte Ereignis-ID (UID) nicht übermittelt.',
       untitledEvent: 'Unbenannter Termin',
       noWritableCalendars: 'Keine beschreibbaren Kalender verfügbar',
       eventTitleRequired: 'Ein Terminname ist erforderlich',
@@ -7346,7 +7343,7 @@ const TRANSLATIONS = {
       homeAssistantUnavailable: 'Home Assistant nicht verfügbar',
       googleCalendarEditError: 'Google Kalender unterstützt das Bearbeiten von Terminen über Home Assistant nicht. Bitte verwenden Sie die Google Kalender App oder Website.',
       missingUidError: 'Dieses Ereignis enthält keine erforderlichen Informationen (UID) und kann nicht bearbeitet werden.',
-      calendarNoModifyError: 'Dieser Kalender unterstützt keine Terminänderungen. Bitte erstellen Sie stattdessen einen neuen Termin.',
+      calendarNoModifyError: 'Dieser Kalender unterstützt keine Terminänderungen.',
       createEventServiceError: 'Termin konnte nicht erstellt werden',
       deleteEventServiceError: 'Termin konnte nicht gelöscht werden',
       updateEventServiceError: 'Termin konnte nicht aktualisiert werden. Der Kalender unterstützt möglicherweise keine Änderungen.',
@@ -7458,10 +7455,9 @@ const TRANSLATIONS = {
       recurrence: 'Terugkerend',
       recurringEvent: 'Terugkerende afpraak',
       unknownAttendee: 'Onbekend',
-      googleCalendarLimitationTitle: 'ℹ️ Google Calendar beperking:',
-      googleCalendarLimitationBody: 'Het bewerken van Google Calendar afspraken wordt momenteel niet ondersteund in Home Assistant. Je kunt afspraken verwijderen, maar voor het bewerken kun je de Google Calendar app of website gebruiken.',
+      calendarModificationUnsupported: 'Home Assistant ondersteunt het bewerken of verwijderen van afspraken in deze agenda niet.',
       cannotModifyTitle: 'ℹ️ Kan het volgende niet aanpassen:',
-      cannotModifyBody: 'Deze afspraak mist de vereiste informatie (UID) om te kunnen bewerken of verwijderen. Mogelijk moet je hem opnieuw aanmaken.',
+      cannotModifyBody: 'Home Assistant heeft de ID (UID) voor het bewerken of verwijderen van deze afspraak niet doorgegeven.',
       untitledEvent: 'Afspraak zonder onderwerp',
       noWritableCalendars: "Geen bewerkbare agenda's beschikbaar",
       eventTitleRequired: 'Afspraak onderwerp is verplicht',
@@ -7475,7 +7471,7 @@ const TRANSLATIONS = {
       homeAssistantUnavailable: 'Home Assistant niet beschikbaar',
       googleCalendarEditError: 'Het wordt niet ondersteund om Google Calendar afspraken te bewerken binnen Home Assistant. Maak gebruik van de Google Calendar app of website.',
       missingUidError: 'Deze afspraak mist de vereiste informatie (UID) en kan daarom niet bewerkt worden.',
-      calendarNoModifyError: 'Het bewerken van afspraken wordt niet ondersteund in deze agenda. Maak een nieuwe afspraak aan.',
+      calendarNoModifyError: 'Het bewerken van afspraken wordt niet ondersteund in deze agenda.',
       createEventServiceError: 'Niet gelukt om afspraak aan te maken',
       deleteEventServiceError: 'Niet gelukt om afspraak te verwijderen',
       updateEventServiceError: 'Niet gelukt om afspraak bij te werken. Mogelijk wordt dit niet ondersteund.',
@@ -7586,10 +7582,9 @@ const TRANSLATIONS = {
       recurrence: 'Recurrencia',
       recurringEvent: 'Evento recurrente',
       unknownAttendee: 'Desconocido',
-      googleCalendarLimitationTitle: 'ℹ️ Limitación de Google Calendar:',
-      googleCalendarLimitationBody: 'Actualmente no se admite la edición de eventos para Google Calendar a través de Home Assistant. Puedes eliminar eventos desde aquí, pero para editarlos, utiliza la aplicación o el sitio web de Google Calendar.',
+      calendarModificationUnsupported: 'Home Assistant no permite editar ni eliminar eventos de este calendario.',
       cannotModifyTitle: 'ℹ️ No se puede modificar:',
-      cannotModifyBody: 'A este evento le falta información obligatoria (UID) para su edición o eliminación. Es posible que tengas que volver a crearlo.',
+      cannotModifyBody: 'Home Assistant no proporcionó el identificador (UID) necesario para editar o eliminar este evento.',
       untitledEvent: 'Evento sin título',
       noWritableCalendars: 'No hay calendarios editables disponibles',
       eventTitleRequired: 'El título del evento es obligatorio',
@@ -7603,7 +7598,7 @@ const TRANSLATIONS = {
       homeAssistantUnavailable: 'Home Assistant no está disponible',
       googleCalendarEditError: 'Google Calendar no admite la edición de eventos a través de Home Assistant. Por favor, utiliza la aplicación o el sitio web de Google Calendar.',
       missingUidError: 'A este evento le falta información obligatoria (UID) y no se puede editar.',
-      calendarNoModifyError: 'Este calendario no admite modificaciones de eventos. Intenta crear un nuevo evento en su lugar.',
+      calendarNoModifyError: 'Este calendario no admite modificaciones de eventos.',
       createEventServiceError: 'Error al crear el evento',
       deleteEventServiceError: 'Error al eliminar el evento',
       updateEventServiceError: 'Error al actualizar el evento. Es posible que el calendario no admita modificaciones.',
@@ -7715,10 +7710,9 @@ const TRANSLATIONS = {
       recurrence: 'Kordus',
       recurringEvent: 'Korduv sündmus',
       unknownAttendee: 'Tundmatu',
-      googleCalendarLimitationTitle: 'ℹ️ Google Calendari piirang:',
-      googleCalendarLimitationBody: 'Sündmuste muutmine ei ole Home Assistanti kaudu Google Calendaris toetatud. Saad neid kustutada, kuid muutmiseks kasuta Google Calendari rakendust või veebilehte.',
+      calendarModificationUnsupported: 'Home Assistant ei toeta selle kalendri sündmuste muutmist ega kustutamist.',
       cannotModifyTitle: 'ℹ️ Ei saa muuta:',
-      cannotModifyBody: 'Sellel sündmusel puudub vajalik info (UID) muutmiseks või kustutamiseks. Võib-olla pead selle uuesti looma.',
+      cannotModifyBody: 'Home Assistant ei edastanud sündmuse muutmiseks või kustutamiseks vajalikku tunnust (UID).',
       untitledEvent: 'Pealkirjata sündmus',
       noWritableCalendars: 'Pole ühtegi kirjutatavat kalendrit',
       eventTitleRequired: 'Sündmuse pealkiri on kohustuslik',
@@ -7732,7 +7726,7 @@ const TRANSLATIONS = {
       homeAssistantUnavailable: 'Home Assistant ei ole saadaval',
       googleCalendarEditError: 'Google Calendar ei toeta Home Assistanti kaudu muutmist. Kasuta Google Calendari rakendust või veebilehte.',
       missingUidError: 'Sellel sündmusel puudub vajalik info (UID) ja seda ei saa muuta.',
-      calendarNoModifyError: 'See kalender ei toeta sündmuste muutmist. Proovi luua uus sündmus.',
+      calendarNoModifyError: 'See kalender ei toeta sündmuste muutmist.',
       createEventServiceError: 'Sündmuse loomine ebaõnnestus',
       deleteEventServiceError: 'Sündmuse kustutamine ebaõnnestus',
       updateEventServiceError: 'Sündmuse muutmine ebaõnnestus. Kalender ei pruugi muutmist toetada.',
@@ -7844,10 +7838,9 @@ const TRANSLATIONS = {
       recurrence: 'Recurrència',
       recurringEvent: 'Esdeveniment recurrent',
       unknownAttendee: 'Desconegut',
-      googleCalendarLimitationTitle: 'ℹ️ Limitació de Google Calendar:',
-      googleCalendarLimitationBody: "Actualment no es permet l'edició d'esdeveniments de Google Calendar a través de Home Assistant. Pots eliminar esdeveniments des d'aquí, però per editar-los, utilitza l'aplicació o el lloc web de Google Calendar.",
+      calendarModificationUnsupported: 'Home Assistant no permet editar ni suprimir esdeveniments d’aquest calendari.',
       cannotModifyTitle: 'ℹ️ No es pot modificar:',
-      cannotModifyBody: "A aquest esdeveniment li falta informació obligatòria (UID) per a la seva edició o eliminació. Potser cal que el tornis a crear.",
+      cannotModifyBody: 'Home Assistant no ha proporcionat l’identificador (UID) necessari per editar o suprimir aquest esdeveniment.',
       untitledEvent: 'Esdeveniment sense títol',
       noWritableCalendars: 'No hi ha calendaris editables disponibles',
       eventTitleRequired: "El títol de l'esdeveniment és obligatori",
@@ -7861,7 +7854,7 @@ const TRANSLATIONS = {
       homeAssistantUnavailable: 'Home Assistant no està disponible',
       googleCalendarEditError: "Google Calendar no permet l'edició d'esdeveniments a través de Home Assistant. Si us plau, utilitza l'aplicació o el lloc web de Google Calendar.",
       missingUidError: "A aquest esdeveniment li falta informació obligatòria (UID) i no es pot editar.",
-      calendarNoModifyError: "Aquest calendari no admet modificacions d'esdeveniments. Prova de crear un nou esdeveniment.",
+      calendarNoModifyError: "Aquest calendari no admet modificacions d'esdeveniments.",
       createEventServiceError: "Error en crear l'esdeveniment",
       deleteEventServiceError: "Error en eliminar l'esdeveniment",
       updateEventServiceError: "Error en actualitzar l'esdeveniment. És possible que el calendari no admeti modificacions.",
@@ -7973,10 +7966,9 @@ const TRANSLATIONS = {
       recurrence: 'Gentagelse',
       recurringEvent: 'Gentagende begivenhed',
       unknownAttendee: 'Ukendt',
-      googleCalendarLimitationTitle: 'ℹ️ Begrænsning i Google Kalender:',
-      googleCalendarLimitationBody: 'Redigering af begivenheder understøttes i øjeblikket ikke for Google Kalender via Home Assistant. Du kan slette begivenheder herfra, men brug Google Kalender-appen eller webstedet for at redigere dem.',
+      calendarModificationUnsupported: 'Home Assistant understøtter ikke redigering eller sletning af begivenheder i denne kalender.',
       cannotModifyTitle: 'ℹ️ Kan ikke ændres:',
-      cannotModifyBody: 'Denne begivenhed mangler nødvendige oplysninger (UID) til redigering eller sletning. Du skal muligvis oprette den igen.',
+      cannotModifyBody: 'Home Assistant har ikke angivet det id (UID), der kræves for at redigere eller slette denne begivenhed.',
       untitledEvent: 'Begivenhed uden titel',
       noWritableCalendars: 'Ingen redigerbare kalendere tilgængelige',
       eventTitleRequired: 'Begivenhedstitel er påkrævet',
@@ -7990,7 +7982,7 @@ const TRANSLATIONS = {
       homeAssistantUnavailable: 'Home Assistant er ikke tilgængelig',
       googleCalendarEditError: 'Google Kalender understøtter ikke redigering af begivenheder via Home Assistant. Brug Google Kalender-appen eller webstedet.',
       missingUidError: 'Denne begivenhed mangler nødvendige oplysninger (UID) og kan ikke redigeres.',
-      calendarNoModifyError: 'Denne kalender understøtter ikke ændringer af begivenheder. Prøv at oprette en ny begivenhed i stedet.',
+      calendarNoModifyError: 'Denne kalender understøtter ikke ændringer af begivenheder.',
       createEventServiceError: 'Kunne ikke oprette begivenhed',
       deleteEventServiceError: 'Kunne ikke slette begivenhed',
       updateEventServiceError: 'Kunne ikke opdatere begivenhed. Kalenderen understøtter muligvis ikke ændringer.',
@@ -8102,10 +8094,9 @@ const TRANSLATIONS = {
       recurrence: 'Upprepningar',
       recurringEvent: 'Återkommande händelse',
       unknownAttendee: 'Okänt',
-      googleCalendarLimitationTitle: 'ℹ️ Begränsning i Google Kalender',
-      googleCalendarLimitationBody: 'Redigering av händelser stöds inte för Google Kalender via Home Assistant. Du kan ta bort händelser, men för att redigera dem måste du använda Google Kalender-appen eller webbplatsen.',
+      calendarModificationUnsupported: 'Home Assistant stöder inte redigering eller borttagning av händelser i den här kalendern.',
       cannotModifyTitle: 'ℹ️ Kan inte ändra:',
-      cannotModifyBody: 'Den här händelsen saknar nödvändig information (UID) för redigering eller borttagning. Du kan behöva skapa den på nytt.',
+      cannotModifyBody: 'Home Assistant angav inte det ID (UID) som krävs för att redigera eller ta bort den här händelsen.',
       untitledEvent: 'Ingen rubrik',
       noWritableCalendars: 'Inga tillgängliga kalendrar',
       eventTitleRequired: 'Händelserubrik saknas',
@@ -8119,7 +8110,7 @@ const TRANSLATIONS = {
       homeAssistantUnavailable: 'Home Assistant är inte tillgängligt',
       googleCalendarEditError: 'Redigering av händelser stöds inte för Google Kalender via Home Assistant. Använd Google Kalender-appen eller webbplatsen i stället.',
       missingUidError: 'Den här händelsen saknar nödvändig information (UID) och kan inte redigeras',
-      calendarNoModifyError: 'Den här kalendern stöder inte ändringar av händelser. Försök skapa en ny händelse.',
+      calendarNoModifyError: 'Den här kalendern stöder inte ändringar av händelser.',
       createEventServiceError: 'Skapa händelse misslyckades',
       deleteEventServiceError: 'Ta bort händelse misslyckades',
       updateEventServiceError: 'Uppdatera händelse misslyckades. Kalendern kanske inte har stöd för ändringar.',
@@ -8230,10 +8221,9 @@ const TRANSLATIONS = {
       recurrence: 'Ricorrenza',
       recurringEvent: 'Evento ricorrente',
       unknownAttendee: 'Sconosciuto',
-      googleCalendarLimitationTitle: 'ℹ️ Limitazione di Google Calendar:',
-      googleCalendarLimitationBody: "La modifica degli eventi di Google Calendar tramite Home Assistant non è attualmente supportata. Puoi eliminare gli eventi da qui, ma per modificarli usa l'app o il sito web di Google Calendar.",
+      calendarModificationUnsupported: 'Home Assistant non consente di modificare o eliminare gli eventi di questo calendario.',
       cannotModifyTitle: 'ℹ️ Impossibile modificare:',
-      cannotModifyBody: "A questo evento mancano informazioni necessarie (UID) per la modifica o l'eliminazione. Potrebbe essere necessario ricrearlo.",
+      cannotModifyBody: 'Home Assistant non ha fornito l’identificativo (UID) necessario per modificare o eliminare questo evento.',
       untitledEvent: 'Evento senza titolo',
       noWritableCalendars: 'Nessun calendario modificabile disponibile',
       eventTitleRequired: "Il titolo dell'evento è obbligatorio",
@@ -8247,7 +8237,7 @@ const TRANSLATIONS = {
       homeAssistantUnavailable: 'Home Assistant non disponibile',
       googleCalendarEditError: "Google Calendar non supporta la modifica degli eventi tramite Home Assistant. Usa l'app o il sito web di Google Calendar.",
       missingUidError: 'A questo evento mancano informazioni necessarie (UID) e non può essere modificato.',
-      calendarNoModifyError: 'Questo calendario non supporta la modifica degli eventi. Prova invece a creare un nuovo evento.',
+      calendarNoModifyError: 'Questo calendario non supporta la modifica degli eventi.',
       createEventServiceError: "Impossibile creare l'evento",
       deleteEventServiceError: "Impossibile eliminare l'evento",
       updateEventServiceError: "Impossibile aggiornare l'evento. Il calendario potrebbe non supportare le modifiche.",
@@ -10328,12 +10318,10 @@ function renderEventDetailsModal({
   visibleBadges,
   modalBadgeColor = event.color,
   modalBadgeTextColor = 'white',
-  capabilities,
-  hasUID,
+  modificationNotice,
   canEdit,
   canDelete,
   canForward,
-  canModify,
   hiddenActions = [],
   customColor = null,
   locationLinks = false,
@@ -10446,15 +10434,9 @@ function renderEventDetailsModal({
           </div>
         ` : ''}
 
-        ${!canModify && !capabilities.isReadonly && capabilities.isGoogleCalendar ? `
+        ${modificationNotice ? `
           <div class="info-banner warning">
-            <strong>${t('googleCalendarLimitationTitle')}</strong> ${t('googleCalendarLimitationBody')}
-          </div>
-        ` : ''}
-
-        ${!canModify && !hasUID && !capabilities.isGoogleCalendar ? `
-          <div class="info-banner warning">
-            <strong>${t('cannotModifyTitle')}</strong> ${t('cannotModifyBody')}
+            <strong>${t('cannotModifyTitle')}</strong> ${t(modificationNotice)}
           </div>
         ` : ''}
 
@@ -12655,6 +12637,7 @@ class SkylightCalendarCard extends HTMLElement {
     const language = resolveLanguage(config.language || this._hass?.language || this._hass?.locale?.language);
     this._hasCustomTitle = config.title !== undefined && config.title !== null;
     this._config = this.normalizeConfig(config, language);
+    this.checkAllCalendarCapabilities();
     this._viewMode = this._config.default_view;
     this.applyThemeMode(this._config.color_scheme);
     this._hiddenCalendars = this.getDefaultHiddenCalendarSet();
@@ -12714,10 +12697,9 @@ class SkylightCalendarCard extends HTMLElement {
       }
     }
 
-    // Check calendar capabilities when hass is set
-    if (!oldHass || this._hass !== oldHass) {
-      this.checkAllCalendarCapabilities();
-    }
+    const couldCreate = this.canCreateEvents();
+    this.checkAllCalendarCapabilities();
+    if (couldCreate !== this.canCreateEvents()) shouldRender = true;
 
     if (this._themeMode === DEFAULT_THEME_MODE) {
       const hassDarkMode = this._hass?.themes?.darkMode;
@@ -12793,29 +12775,41 @@ class SkylightCalendarCard extends HTMLElement {
     }
   }
 
-  async checkAllCalendarCapabilities() {
-    if (!this._hass) return;
-
-    for (const entityId of this._config.entities) {
-      const entity = this._hass.states[entityId];
-      if (entity) {
-        const features = entity.attributes?.supported_features || 0;
-
-        // Check if this is a Google Calendar (which doesn't support UPDATE/DELETE services)
-        const isGoogleCalendar = entityId.includes('google') ||
-                                 entity.attributes?.integration === 'google';
-
-        this._calendarCapabilities[entityId] = {
-          canCreate: true, // Most calendars support creation
-          canUpdate: (features & 2) !== 0, // UPDATE_EVENT = 2
-          canDelete: (features & 4) !== 0, // DELETE_EVENT = 4
-          isReadonly: this._config.readonly_calendars.includes(entityId),
-          isGoogleCalendar: isGoogleCalendar // Track Google Calendar separately
-        };
-      }
+  checkAllCalendarCapabilities() {
+    // Rebuild on both state and config changes so removed or read-only calendars
+    // cannot retain permissions from an earlier dashboard configuration.
+    this._calendarCapabilities = {};
+    for (const entityId of this._config?.entities || []) {
+      const entity = this._hass?.states?.[entityId];
+      if (!entity) continue;
+      const features = entity.attributes?.supported_features ?? 0;
+      this._calendarCapabilities[entityId] = {
+        canCreate: (features & 1) !== 0, // CalendarEntityFeature.CREATE_EVENT
+        canDelete: (features & 2) !== 0, // DELETE_EVENT
+        canUpdate: (features & 4) !== 0, // UPDATE_EVENT
+        isReadonly: this._config.readonly_calendars.includes(entityId)
+      };
     }
   }
 
+  getEventActions(event) {
+    const caps = this._calendarCapabilities[event.entityId];
+    if (!this._config.enable_event_management || !caps || caps.isReadonly) {
+      return { canEdit: false, canDelete: false };
+    }
+    // A create-only provider (e.g. CalDAV) cannot replace the original, even
+    // when it returns a UID. Google supports replacement via create + delete.
+    if (!caps.canUpdate && !caps.canDelete) {
+      return { canEdit: false, canDelete: false, notice: 'calendarModificationUnsupported' };
+    }
+    if (!event.uid || !String(event.uid).trim()) {
+      return { canEdit: false, canDelete: false, notice: 'cannotModifyBody' };
+    }
+    return {
+      canEdit: caps.canUpdate || (caps.canCreate && caps.canDelete),
+      canDelete: caps.canDelete
+    };
+  }
 
   normalizeColorMap(colorMap) {
     return normalizeColorMap(colorMap, {
@@ -18482,19 +18476,15 @@ class SkylightCalendarCard extends HTMLElement {
     const content = this.getRootElementById('modal-content');
     this.applyEventModalSizeClass(content);
 
-    const writableCalendars = this.getWritableCalendars();
-    if (writableCalendars.length === 0) {
-      this.showError(this.t('noWritableCalendars'));
-      return;
-    }
-
-    const selectedEditTargets = Array.isArray(this._combinedEditTargets) && this._combinedEditTargets.length > 0
-      ? this._combinedEditTargets
-      : null;
-    const selectedCombinedCalendarIds = selectedEditTargets
-      ? Array.from(new Set(selectedEditTargets.map(target => target.entityId))).filter((entityId) => writableCalendars.includes(entityId))
-      : [];
-    const visibleCalendarOptions = selectedCombinedCalendarIds.length > 0 ? selectedCombinedCalendarIds : writableCalendars;
+    // In-place updates do not require create support. Moving also requires
+    // deletion on the source and creation on the destination.
+    const selectedCombinedCalendarIds = [...new Set(
+      (this._combinedEditTargets || []).map(target => target.entityId)
+    )];
+    const destinations = this.getEventActions(event).canDelete ? this.getWritableCalendars() : [];
+    const visibleCalendarOptions = selectedCombinedCalendarIds.length
+      ? selectedCombinedCalendarIds
+      : destinations.includes(event.entityId) ? destinations : [event.entityId, ...destinations];
 
     const recurrenceData = this.parseRRule(event.rrule || '', startDate);
     const isRecurring = !!event.rrule;
@@ -18678,22 +18668,6 @@ class SkylightCalendarCard extends HTMLElement {
             .catch((refreshError) => console.error('Failed to refresh after unconfirmed update:', refreshError));
         }
 
-        // Safety net: if edit was blocked by capability detection, still try create+delete.
-        // Some integrations misreport update/delete support even though create+delete works.
-        if (error.message === this.t('calendarNoModifyError')) {
-          try {
-            await this.createEvent(calendarId, eventData);
-            await this.deleteEvent(event.entityId, event.uid, event.recurrence_id);
-            modal.classList.remove('show');
-            this._lastFetch = null;
-            await this.updateEvents({ preserveScroll: this._viewMode === 'agenda' });
-            this.safeReturnToList(onSaved);
-            return;
-          } catch (fallbackError) {
-            console.error('Safety-net create+delete fallback failed:', fallbackError);
-          }
-        }
-
         this._combinedEditTargets = null;
         this._combinedDeleteTargets = null;
         this.showFormError(errorDiv, error.message || this.t('failedUpdateEvent'));
@@ -18722,12 +18696,16 @@ class SkylightCalendarCard extends HTMLElement {
       throw new Error(this.t('missingUidError'));
     }
 
-    const { isRecurringUpdate, recurrenceId, recurrenceRange } = getRecurringUpdateControls(originalEvent, eventData, editScope);
+    const actions = this.getEventActions(originalEvent);
+    if (movingCalendar ? !actions.canDelete : !actions.canEdit) {
+      throw new Error(this.t('calendarNoModifyError'));
+    }
+    const { recurrenceId, recurrenceRange } = getRecurringUpdateControls(originalEvent, eventData, editScope);
 
     // Prefer the Calendar WebSocket API (the one the HA calendar panel uses) for every in-place
     // edit on a calendar that supports UPDATE_EVENT. It keeps the event UID and does not depend
     // on whichever integration happens to own the calendar.update_event service name.
-    const useWebSocketUpdate = (isRecurringUpdate || capabilities.canUpdate) && !movingCalendar;
+    const useWebSocketUpdate = capabilities.canUpdate && !movingCalendar;
     if (useWebSocketUpdate && this._hass.connection?.sendMessagePromise) {
       const wsPayload = buildUpdateEventWebSocketPayload(originalEvent, eventData, recurrenceId, recurrenceRange);
 
@@ -18764,8 +18742,11 @@ class SkylightCalendarCard extends HTMLElement {
       console.debug('calendar.update_event service unavailable, using create+delete fallback');
     }
 
-    // Fallback: Create new event and then delete old one
-    // This prevents data loss when create fails on calendars without UPDATE support
+    // Check both sides before creating anything, including after a rejected
+    // update. A missing DELETE_EVENT would leave a duplicate behind.
+    if (!this.getEventActions(originalEvent).canDelete || !this.getWritableCalendars().includes(newCalendarId)) {
+      throw new Error(this.t('calendarNoModifyError'));
+    }
 
     try {
       // Create in destination calendar first (might be same or different)
@@ -18791,6 +18772,10 @@ class SkylightCalendarCard extends HTMLElement {
   async deleteEvent(calendarId, uid, recurrenceId = null, recurrenceRange = null) {
     if (!this._hass) {
       throw new Error(this.t('homeAssistantUnavailable'));
+    }
+
+    if (!this.getEventActions({ entityId: calendarId, uid }).canDelete) {
+      throw new Error(this.t('calendarNoModifyError'));
     }
 
     // Try WebSocket API first (works for Google Calendar and others)
@@ -18821,6 +18806,10 @@ class SkylightCalendarCard extends HTMLElement {
   async createEvent(calendarId, eventData) {
     if (!this._hass) {
       throw new Error(this.t('homeAssistantUnavailable'));
+    }
+
+    if (!this._config.enable_event_management || !this.getWritableCalendars().includes(calendarId)) {
+      throw new Error(this.t('noWritableCalendars'));
     }
 
     const isRecurring = !!eventData.rrule;
@@ -19040,7 +19029,8 @@ class SkylightCalendarCard extends HTMLElement {
     const content = this.getRootElementById('modal-content');
     this.applyEventModalSizeClass(content);
 
-    const sourceEvents = (event.sourceEvents || []).filter(sourceEvent => !this._hiddenCalendars.has(sourceEvent.entityId));
+    const sourceEvents = this.getVisibleCombinedSourceEvents(event)
+      .filter(source => this.getEventActions(source).canEdit);
 
     content.innerHTML = `
       <div class="confirm-dialog">
@@ -19094,7 +19084,8 @@ class SkylightCalendarCard extends HTMLElement {
     const content = this.getRootElementById('modal-content');
     this.applyEventModalSizeClass(content);
 
-    const sourceEvents = (event.sourceEvents || []).filter(sourceEvent => !this._hiddenCalendars.has(sourceEvent.entityId));
+    const sourceEvents = this.getVisibleCombinedSourceEvents(event)
+      .filter(source => this.getEventActions(source).canDelete);
 
     content.innerHTML = `
       <div class="confirm-dialog">
@@ -19369,7 +19360,6 @@ class SkylightCalendarCard extends HTMLElement {
 
     // Get calendar info and capabilities
     const calendarName = this.getCalendarName(event.entityId);
-    const capabilities = this._calendarCapabilities[event.entityId] || {};
     const visibleSourceEvents = this.getVisibleCombinedSourceEvents(event);
     const visibleBadges = this.getModalCalendarBadgesForEvent(event)
       .map((calendar) => {
@@ -19385,18 +19375,13 @@ class SkylightCalendarCard extends HTMLElement {
       });
     const modalBadgeColor = this.getEffectiveEventColor(event) || event.color;
 
-    // For edit/delete to work, we need:
-    // 1. Event management enabled
-    // 2. Calendar not read-only
-    // 3. Event has a UID (required for modifications)
-    const hasUID = event.uid !== undefined && event.uid !== null && event.uid !== '';
-    const canModify = this._config.enable_event_management &&
-                     !capabilities.isReadonly &&
-                     hasUID;
-
-    // WebSocket delete works for Google Calendar and other integrations
-    const canEdit = canModify;
-    const canDelete = canModify; // WebSocket delete works for all calendars including Google
+    const combined = event.isCombinedCalendarEvent && Array.isArray(event.sourceEvents);
+    const actions = (combined ? visibleSourceEvents : [event]).map(source => this.getEventActions(source));
+    const canEdit = actions.some(action => action.canEdit);
+    const canDelete = actions.some(action => action.canDelete);
+    const modificationNotice = canEdit || canDelete
+      ? null
+      : actions.find(action => action.notice)?.notice;
     const canForward = this.canCreateEvents();
 
     content.innerHTML = renderEventDetailsModal({
@@ -19408,12 +19393,10 @@ class SkylightCalendarCard extends HTMLElement {
       visibleBadges,
       modalBadgeColor,
       modalBadgeTextColor: this.getContractColor(modalBadgeColor),
-      capabilities,
-      hasUID,
+      modificationNotice,
       canEdit,
       canDelete,
       canForward,
-      canModify,
       hiddenActions: this._config.hide_event_actions,
       customColor: this.getCustomEventColor(event),
       locationLinks: this._config.location_links === true,
@@ -19467,7 +19450,7 @@ class SkylightCalendarCard extends HTMLElement {
       this._activeModalBackHandler = null;
       this._eventLocationActionsExpanded = false;
       modal.classList.remove('show');
-      if (event.isCombinedCalendarEvent && Array.isArray(event.sourceEvents) && event.sourceEvents.length > 1) {
+      if (combined) {
         this.showCombinedEditSelectionModal(event, startDate, endDate, isAllDay, onSaved);
         return;
       }
@@ -19507,7 +19490,7 @@ class SkylightCalendarCard extends HTMLElement {
       this._activeModalBackHandler = null;
       this._eventLocationActionsExpanded = false;
       modal.classList.remove('show');
-      if (event.isCombinedCalendarEvent && Array.isArray(event.sourceEvents) && event.sourceEvents.length > 1) {
+      if (combined) {
         this.showCombinedDeleteSelectionModal(event, onSaved);
         return;
       }
