@@ -1,4 +1,6 @@
 import { parseTimeValue } from '../utils/date-utils.js';
+import { colorToHex } from '../utils/color-utils.js';
+import { escapeHtmlAttribute } from '../utils/string-utils.js';
 import {
   COMBINE_BACKGROUND_MODE_OPTIONS,
   COMBINE_STYLE_OPTIONS,
@@ -291,7 +293,7 @@ export class SkylightCalendarCardEditor extends HTMLElement {
   }
 
   getEditorEventFontColor(entityId) {
-    return this.normalizeHexColor(this.getMapFieldValue('event_font_colors')[entityId]) ||
+    return colorToHex(this.getMapFieldValue('event_font_colors')[entityId]) ||
       this.getContrastingEditorColor(this.getEditorCalendarColor(entityId));
   }
 
@@ -372,6 +374,10 @@ export class SkylightCalendarCardEditor extends HTMLElement {
 
     if (field === 'event_font_colors') {
       return this.getEditorEventFontColor(entityId);
+    }
+
+    if (field === 'event_time_font_colors') {
+      return colorToHex(this.getMapFieldValue(field)[entityId]) || this.getEditorEventFontColor(entityId);
     }
 
     return this.toColorInputValue(this.getMapFieldValue(field)[entityId]);
@@ -513,7 +519,28 @@ export class SkylightCalendarCardEditor extends HTMLElement {
 
     return entities
       .map((entityId) => {
-        const displayName = this.escapeHtml(this.getEntityFriendlyName(entityId));
+        const displayName = escapeHtmlAttribute(this.getEntityFriendlyName(entityId));
+        if (mapKey === 'event_font_colors') {
+          const timeField = 'event_time_font_colors';
+          const renderSwatch = (field, label) => {
+            const id = escapeHtmlAttribute(`${field}-${entityId}`);
+            return `
+              <div class="event-font-swatch">
+                <label for="${id}" aria-label="${displayName} event ${label.toLowerCase()} color">${label}</label>
+                ${this.renderColorInputControl({ id, field, mapKey: escapeHtmlAttribute(entityId), value: this.getEditorMapColorValue(field, entityId) })}
+              </div>
+            `;
+          };
+          return `
+            <div class="map-row event-font-row">
+              <span class="map-label" title="${displayName}">${displayName}</span>
+              ${renderSwatch(mapKey, 'Text')}
+              ${renderSwatch(timeField, 'Time')}
+              <button type="button" class="secondary-action" data-clear-config-field="${timeField}" data-clear-map-key="${escapeHtmlAttribute(entityId)}"
+                aria-label="Reset ${displayName} time color to text color" ${this.getMapFieldValue(timeField)[entityId] ? '' : 'disabled'}>Reset time</button>
+            </div>
+          `;
+        }
         const value = inputType === 'color' ? this.getEditorMapColorValue(mapKey, entityId) : (mapValue[entityId] || '');
         if (inputType === 'color') {
           return `
@@ -1363,6 +1390,22 @@ export class SkylightCalendarCardEditor extends HTMLElement {
           align-items: center;
         }
 
+        .event-font-row {
+          grid-template-columns: minmax(0, 1fr) auto auto auto;
+          font-size: 0.875rem;
+        }
+
+        .event-font-swatch {
+          display: grid;
+          justify-items: center;
+          gap: 4px;
+        }
+
+        .event-font-row button:disabled {
+          cursor: default;
+          opacity: 0.45;
+        }
+
         .list-checkbox-grid {
           display: grid;
           gap: 8px;
@@ -1729,7 +1772,7 @@ export class SkylightCalendarCardEditor extends HTMLElement {
     });
 
     this.querySelectorAll('[data-clear-config-field]').forEach((button) => {
-      button.addEventListener('click', () => this.clearConfigField(button.dataset.clearConfigField));
+      button.addEventListener('click', () => this.clearConfigField(button.dataset.clearConfigField, button.dataset.clearMapKey));
     });
 
     const picker = this.querySelector('daylight-color-picker');
@@ -1774,12 +1817,17 @@ export class SkylightCalendarCardEditor extends HTMLElement {
     this.render();
   }
 
-  clearConfigField(field) {
+  clearConfigField(field, mapKey = null) {
     if (!field || !Object.hasOwn(this._config, field)) return;
     const nextConfig = { ...this.value };
-    delete nextConfig[field];
+    if (mapKey) {
+      nextConfig[field] = { ...this.getMapFieldValue(field) };
+      delete nextConfig[field][mapKey];
+    }
+    if (!mapKey || !Object.keys(nextConfig[field]).length) delete nextConfig[field];
     this.emitConfigChanged(nextConfig);
-    this.render();
+    if (mapKey) this.updateFieldValues();
+    else this.render();
   }
 
   refreshCalendarEntities() {
@@ -1977,7 +2025,8 @@ export class SkylightCalendarCardEditor extends HTMLElement {
     });
 
     this.querySelectorAll('[data-clear-config-field]').forEach((button) => {
-      button.disabled = !this._config[button.dataset.clearConfigField];
+      const { clearConfigField: field, clearMapKey: key } = button.dataset;
+      button.disabled = key ? !this.getMapFieldValue(field)[key] : !this._config[field];
     });
 
     this.refreshCalendarEntities();

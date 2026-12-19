@@ -30,6 +30,7 @@ export function buildContinuousDaySpanLayout(days, options = {}) {
         span = {
           event,
           displayTitle: daySegment.displayTitle,
+          startTimeLabel: daySegment.startTimeLabel,
           startIndex: dayIndex,
           endIndex: dayIndex,
           startsOnDayAtStartIndex: daySegment.startsOnDay,
@@ -86,6 +87,7 @@ export function buildContinuousDaySpanLayout(days, options = {}) {
       lanes[span.laneIndex] = {
         event: span.event,
         displayTitle: span.displayTitle,
+        startTimeLabel: span.startTimeLabel,
         spanStartIndex: span.startIndex,
         spanEndIndex: span.endIndex,
         dayIndex,

@@ -936,6 +936,15 @@ export function getCardStyles() {
       }
 
 
+      .event-time,
+      .week-compact-event-time,
+      .week-standard-event-time,
+      .schedule-start-time,
+      .agenda-event-time,
+      .day-modal-event-meta {
+        color: var(--event-time-font-color, inherit);
+      }
+
       .event-time {
         font-size: var(--event-time-font-size, 9px);
         opacity: 0.9;
@@ -2658,7 +2667,6 @@ export function getCardStyles() {
 
       .day-modal-event-meta {
         font-size: 13px;
-        color: inherit;
         opacity: 0.9;
       }
 
@@ -2818,10 +2826,13 @@ export function getCardStyles() {
       .calendar-container.dark-mode .modal-label,
       .calendar-container.dark-mode .confirm-message,
       .calendar-container.dark-mode .recurring-option-description,
-      .calendar-container.dark-mode .day-modal-event-meta,
       .calendar-container.dark-mode .day-modal-event-location,
       .calendar-container.dark-mode .empty-state {
         color: #c7d0db;
+      }
+
+      .calendar-container.dark-mode .day-modal-event-meta {
+        color: var(--event-time-font-color, #c7d0db);
       }
 
       .calendar-container.dark-mode .modal-content,

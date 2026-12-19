@@ -195,6 +195,150 @@ const COMMON_NAMED_COLORS = {
   pink: '#FFC0CB'
 };
 
+function normalizeSingleColor(colorValue) {
+  if (colorValue === undefined || colorValue === null) {
+    return colorValue;
+  }
+
+  const trimmed = String(colorValue).trim();
+  if (!trimmed) return trimmed;
+
+  const normalizedName = trimmed
+    .toLowerCase()
+    .replace(/[()]/g, '')
+    .replace(/\s*\/\s*/g, '/')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const mappedColor = COMMON_NAMED_COLORS[normalizedName];
+  if (mappedColor) {
+    return mappedColor;
+  }
+
+  return trimmed;
+}
+
+function normalizeColorMap(colorMap, { normalizeColor = normalizeSingleColor } = {}) {
+  if (!colorMap || typeof colorMap !== 'object') return {};
+
+  return Object.entries(colorMap).reduce((acc, [entityId, color]) => {
+    const normalized = normalizeColor(color);
+    if (normalized !== undefined && normalized !== null && normalized !== '') {
+      acc[entityId] = normalized;
+    }
+    return acc;
+  }, {});
+}
+
+function colorToHex(color, { normalizeColor = normalizeSingleColor } = {}) {
+  if (!color) return null;
+
+  const normalizedColor = normalizeColor(color);
+  if (typeof normalizedColor !== 'string') return null;
+
+  const hex3Match = normalizedColor.match(/^#([\da-fA-F]{3})$/);
+  if (hex3Match) {
+    const [r, g, b] = hex3Match[1].split('');
+    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+  }
+
+  const hex6Match = normalizedColor.match(/^#([\da-fA-F]{6})$/);
+  if (hex6Match) {
+    return `#${hex6Match[1].toUpperCase()}`;
+  }
+
+  return null;
+}
+
+function parseColorToRgb(color, {
+  normalizeColor = normalizeSingleColor,
+  resolveComputedCssColorToRgb = null
+} = {}) {
+  const normalizedColor = normalizeColor(color);
+  if (typeof normalizedColor === 'string') {
+    const rgbMatch = normalizedColor
+      .match(/^rgba?\((.+)\)$/i);
+    if (rgbMatch) {
+      const normalizedChannels = rgbMatch[1]
+        .replace(/\s*\/\s*.*/, '')
+        .replace(/,/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .slice(0, 3)
+        .map((channel) => Number(channel));
+
+      if (normalizedChannels.length === 3 && normalizedChannels.every((value) => Number.isFinite(value))) {
+        const [r, g, b] = normalizedChannels.map((value) => Math.max(0, Math.min(255, Math.round(value))));
+        return { r, g, b };
+      }
+    }
+  }
+
+  const hex = colorToHex(normalizedColor, { normalizeColor });
+  if (hex) {
+    return {
+      r: parseInt(hex.slice(1, 3), 16),
+      g: parseInt(hex.slice(3, 5), 16),
+      b: parseInt(hex.slice(5, 7), 16)
+    };
+  }
+
+  return typeof resolveComputedCssColorToRgb === 'function'
+    ? resolveComputedCssColorToRgb(normalizedColor)
+    : null;
+}
+
+function colorWithAlpha(color, alpha = 1, { colorToRgb = parseColorToRgb } = {}) {
+  const rgb = colorToRgb(color);
+  if (!rgb) return color;
+
+  const clamped = Math.max(0, Math.min(1, alpha));
+  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${clamped})`;
+}
+
+function blendRgb(top, bottom, topAlpha = 1) {
+  if (!top && !bottom) return null;
+  if (!top) return bottom;
+  if (!bottom) return top;
+  const clampedAlpha = Math.max(0, Math.min(1, topAlpha));
+  return {
+    r: Math.round((top.r * clampedAlpha) + (bottom.r * (1 - clampedAlpha))),
+    g: Math.round((top.g * clampedAlpha) + (bottom.g * (1 - clampedAlpha))),
+    b: Math.round((top.b * clampedAlpha) + (bottom.b * (1 - clampedAlpha)))
+  };
+}
+
+function getContrastColor(backgroundColor, { colorToRgb = parseColorToRgb } = {}) {
+  const rgb = colorToRgb(backgroundColor);
+  if (!rgb) return 'white';
+
+  const luminance = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+  return luminance > 0.6 ? 'black' : 'white';
+}
+
+function normalizeEventTextValue(value) {
+  return String(value || '')
+    .normalize('NFKC')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function escapeHtmlAttribute(text) {
+  const replacements = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  };
+  return String(text ?? '').replace(/[&<>"']/g, (char) => replacements[char]);
+}
+
+// Some calendar feeds HTML-encode ampersands in otherwise plain-text titles.
+// Decode one layer for display only; callers must still escape the result.
+function decodeTitleAmpersands(value) {
+  return String(value ?? '').replace(/&(?:amp|#0*38|#x0*26);/gi, '&');
+}
+
 const DEFAULT_LANGUAGE = 'en';
 
 const DEFAULT_VIEW = 'month';
@@ -530,126 +674,6 @@ function normalizeBooleanStyleValue(value) {
   return null;
 }
 
-function normalizeSingleColor(colorValue) {
-  if (colorValue === undefined || colorValue === null) {
-    return colorValue;
-  }
-
-  const trimmed = String(colorValue).trim();
-  if (!trimmed) return trimmed;
-
-  const normalizedName = trimmed
-    .toLowerCase()
-    .replace(/[()]/g, '')
-    .replace(/\s*\/\s*/g, '/')
-    .replace(/\s+/g, ' ')
-    .trim();
-  const mappedColor = COMMON_NAMED_COLORS[normalizedName];
-  if (mappedColor) {
-    return mappedColor;
-  }
-
-  return trimmed;
-}
-
-function normalizeColorMap(colorMap, { normalizeColor = normalizeSingleColor } = {}) {
-  if (!colorMap || typeof colorMap !== 'object') return {};
-
-  return Object.entries(colorMap).reduce((acc, [entityId, color]) => {
-    const normalized = normalizeColor(color);
-    if (normalized !== undefined && normalized !== null && normalized !== '') {
-      acc[entityId] = normalized;
-    }
-    return acc;
-  }, {});
-}
-
-function colorToHex(color, { normalizeColor = normalizeSingleColor } = {}) {
-  if (!color) return null;
-
-  const normalizedColor = normalizeColor(color);
-  if (typeof normalizedColor !== 'string') return null;
-
-  const hex3Match = normalizedColor.match(/^#([\da-fA-F]{3})$/);
-  if (hex3Match) {
-    const [r, g, b] = hex3Match[1].split('');
-    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
-  }
-
-  const hex6Match = normalizedColor.match(/^#([\da-fA-F]{6})$/);
-  if (hex6Match) {
-    return `#${hex6Match[1].toUpperCase()}`;
-  }
-
-  return null;
-}
-
-function parseColorToRgb(color, {
-  normalizeColor = normalizeSingleColor,
-  resolveComputedCssColorToRgb = null
-} = {}) {
-  const normalizedColor = normalizeColor(color);
-  if (typeof normalizedColor === 'string') {
-    const rgbMatch = normalizedColor
-      .match(/^rgba?\((.+)\)$/i);
-    if (rgbMatch) {
-      const normalizedChannels = rgbMatch[1]
-        .replace(/\s*\/\s*.*/, '')
-        .replace(/,/g, ' ')
-        .trim()
-        .split(/\s+/)
-        .slice(0, 3)
-        .map((channel) => Number(channel));
-
-      if (normalizedChannels.length === 3 && normalizedChannels.every((value) => Number.isFinite(value))) {
-        const [r, g, b] = normalizedChannels.map((value) => Math.max(0, Math.min(255, Math.round(value))));
-        return { r, g, b };
-      }
-    }
-  }
-
-  const hex = colorToHex(normalizedColor, { normalizeColor });
-  if (hex) {
-    return {
-      r: parseInt(hex.slice(1, 3), 16),
-      g: parseInt(hex.slice(3, 5), 16),
-      b: parseInt(hex.slice(5, 7), 16)
-    };
-  }
-
-  return typeof resolveComputedCssColorToRgb === 'function'
-    ? resolveComputedCssColorToRgb(normalizedColor)
-    : null;
-}
-
-function colorWithAlpha(color, alpha = 1, { colorToRgb = parseColorToRgb } = {}) {
-  const rgb = colorToRgb(color);
-  if (!rgb) return color;
-
-  const clamped = Math.max(0, Math.min(1, alpha));
-  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${clamped})`;
-}
-
-function blendRgb(top, bottom, topAlpha = 1) {
-  if (!top && !bottom) return null;
-  if (!top) return bottom;
-  if (!bottom) return top;
-  const clampedAlpha = Math.max(0, Math.min(1, topAlpha));
-  return {
-    r: Math.round((top.r * clampedAlpha) + (bottom.r * (1 - clampedAlpha))),
-    g: Math.round((top.g * clampedAlpha) + (bottom.g * (1 - clampedAlpha))),
-    b: Math.round((top.b * clampedAlpha) + (bottom.b * (1 - clampedAlpha)))
-  };
-}
-
-function getContrastColor(backgroundColor, { colorToRgb = parseColorToRgb } = {}) {
-  const rgb = colorToRgb(backgroundColor);
-  if (!rgb) return 'white';
-
-  const luminance = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
-  return luminance > 0.6 ? 'black' : 'white';
-}
-
 function normalizeThemeMode(value) {
   if (value === true) return 'dark';
   if (value === false || value === undefined || value === null || value === '') return DEFAULT_THEME_MODE;
@@ -847,6 +871,7 @@ function createConfigNormalizationSchema({
       { key: 'event_calendar_friendly_name', defaultValue: ({ rawConfig }) => rawConfig.event_calendar_friendly_name || DEFAULT_CONFIG_VALUES.event_calendar_friendly_name },
       { key: 'event_title_prefix', defaultValue: ({ derived }) => derived.normalizedEventTitlePrefix, normalize: ({ derived }) => derived.normalizedEventTitlePrefix },
       { key: 'event_font_colors', defaultValue: ({ derived }) => derived.normalizedEventFontColors },
+      { key: 'event_time_font_colors', defaultValue: () => ({}), normalize: ({ derived }) => derived.normalizedEventTimeFontColors },
       { key: 'event_styles', defaultValue: ({ derived }) => derived.normalizedEventStyles, normalize: ({ derived }) => derived.normalizedEventStyles },
       { key: 'day_styles', defaultValue: ({ derived }) => derived.normalizedDayStyles, normalize: ({ derived }) => derived.normalizedDayStyles },
       { key: 'day_badges', defaultValue: ({ derived }) => derived.normalizedDayBadges, normalize: ({ derived }) => derived.normalizedDayBadges },
@@ -1935,7 +1960,7 @@ class SkylightCalendarCardEditor extends HTMLElement {
   }
 
   getEditorEventFontColor(entityId) {
-    return this.normalizeHexColor(this.getMapFieldValue('event_font_colors')[entityId]) ||
+    return colorToHex(this.getMapFieldValue('event_font_colors')[entityId]) ||
       this.getContrastingEditorColor(this.getEditorCalendarColor(entityId));
   }
 
@@ -2016,6 +2041,10 @@ class SkylightCalendarCardEditor extends HTMLElement {
 
     if (field === 'event_font_colors') {
       return this.getEditorEventFontColor(entityId);
+    }
+
+    if (field === 'event_time_font_colors') {
+      return colorToHex(this.getMapFieldValue(field)[entityId]) || this.getEditorEventFontColor(entityId);
     }
 
     return this.toColorInputValue(this.getMapFieldValue(field)[entityId]);
@@ -2157,7 +2186,28 @@ class SkylightCalendarCardEditor extends HTMLElement {
 
     return entities
       .map((entityId) => {
-        const displayName = this.escapeHtml(this.getEntityFriendlyName(entityId));
+        const displayName = escapeHtmlAttribute(this.getEntityFriendlyName(entityId));
+        if (mapKey === 'event_font_colors') {
+          const timeField = 'event_time_font_colors';
+          const renderSwatch = (field, label) => {
+            const id = escapeHtmlAttribute(`${field}-${entityId}`);
+            return `
+              <div class="event-font-swatch">
+                <label for="${id}" aria-label="${displayName} event ${label.toLowerCase()} color">${label}</label>
+                ${this.renderColorInputControl({ id, field, mapKey: escapeHtmlAttribute(entityId), value: this.getEditorMapColorValue(field, entityId) })}
+              </div>
+            `;
+          };
+          return `
+            <div class="map-row event-font-row">
+              <span class="map-label" title="${displayName}">${displayName}</span>
+              ${renderSwatch(mapKey, 'Text')}
+              ${renderSwatch(timeField, 'Time')}
+              <button type="button" class="secondary-action" data-clear-config-field="${timeField}" data-clear-map-key="${escapeHtmlAttribute(entityId)}"
+                aria-label="Reset ${displayName} time color to text color" ${this.getMapFieldValue(timeField)[entityId] ? '' : 'disabled'}>Reset time</button>
+            </div>
+          `;
+        }
         const value = inputType === 'color' ? this.getEditorMapColorValue(mapKey, entityId) : (mapValue[entityId] || '');
         if (inputType === 'color') {
           return `
@@ -3007,6 +3057,22 @@ class SkylightCalendarCardEditor extends HTMLElement {
           align-items: center;
         }
 
+        .event-font-row {
+          grid-template-columns: minmax(0, 1fr) auto auto auto;
+          font-size: 0.875rem;
+        }
+
+        .event-font-swatch {
+          display: grid;
+          justify-items: center;
+          gap: 4px;
+        }
+
+        .event-font-row button:disabled {
+          cursor: default;
+          opacity: 0.45;
+        }
+
         .list-checkbox-grid {
           display: grid;
           gap: 8px;
@@ -3373,7 +3439,7 @@ class SkylightCalendarCardEditor extends HTMLElement {
     });
 
     this.querySelectorAll('[data-clear-config-field]').forEach((button) => {
-      button.addEventListener('click', () => this.clearConfigField(button.dataset.clearConfigField));
+      button.addEventListener('click', () => this.clearConfigField(button.dataset.clearConfigField, button.dataset.clearMapKey));
     });
 
     const picker = this.querySelector('daylight-color-picker');
@@ -3418,12 +3484,17 @@ class SkylightCalendarCardEditor extends HTMLElement {
     this.render();
   }
 
-  clearConfigField(field) {
+  clearConfigField(field, mapKey = null) {
     if (!field || !Object.hasOwn(this._config, field)) return;
     const nextConfig = { ...this.value };
-    delete nextConfig[field];
+    if (mapKey) {
+      nextConfig[field] = { ...this.getMapFieldValue(field) };
+      delete nextConfig[field][mapKey];
+    }
+    if (!mapKey || !Object.keys(nextConfig[field]).length) delete nextConfig[field];
     this.emitConfigChanged(nextConfig);
-    this.render();
+    if (mapKey) this.updateFieldValues();
+    else this.render();
   }
 
   refreshCalendarEntities() {
@@ -3621,7 +3692,8 @@ class SkylightCalendarCardEditor extends HTMLElement {
     });
 
     this.querySelectorAll('[data-clear-config-field]').forEach((button) => {
-      button.disabled = !this._config[button.dataset.clearConfigField];
+      const { clearConfigField: field, clearMapKey: key } = button.dataset;
+      button.disabled = key ? !this.getMapFieldValue(field)[key] : !this._config[field];
     });
 
     this.refreshCalendarEntities();
@@ -4788,6 +4860,15 @@ function getCardStyles() {
         content: "\\00a0";
       }
 
+
+      .event-time,
+      .week-compact-event-time,
+      .week-standard-event-time,
+      .schedule-start-time,
+      .agenda-event-time,
+      .day-modal-event-meta {
+        color: var(--event-time-font-color, inherit);
+      }
 
       .event-time {
         font-size: var(--event-time-font-size, 9px);
@@ -6511,7 +6592,6 @@ function getCardStyles() {
 
       .day-modal-event-meta {
         font-size: 13px;
-        color: inherit;
         opacity: 0.9;
       }
 
@@ -6671,10 +6751,13 @@ function getCardStyles() {
       .calendar-container.dark-mode .modal-label,
       .calendar-container.dark-mode .confirm-message,
       .calendar-container.dark-mode .recurring-option-description,
-      .calendar-container.dark-mode .day-modal-event-meta,
       .calendar-container.dark-mode .day-modal-event-location,
       .calendar-container.dark-mode .empty-state {
         color: #c7d0db;
+      }
+
+      .calendar-container.dark-mode .day-modal-event-meta {
+        color: var(--event-time-font-color, #c7d0db);
       }
 
       .calendar-container.dark-mode .modal-content,
@@ -8640,30 +8723,6 @@ function normalizeDayBadges(rawRules, {
     .filter(Boolean);
 }
 
-function normalizeEventTextValue(value) {
-  return String(value || '')
-    .normalize('NFKC')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function escapeHtmlAttribute(text) {
-  const replacements = {
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  };
-  return String(text ?? '').replace(/[&<>"']/g, (char) => replacements[char]);
-}
-
-// Some calendar feeds HTML-encode ampersands in otherwise plain-text titles.
-// Decode one layer for display only; callers must still escape the result.
-function decodeTitleAmpersands(value) {
-  return String(value ?? '').replace(/&(?:amp|#0*38|#x0*26);/gi, '&');
-}
-
 const serializeRecurrenceValue = (value, seen = new WeakSet()) => {
   if (value === null) return 'null';
   if (typeof value !== 'object') return JSON.stringify(value);
@@ -9908,17 +9967,20 @@ function shouldShowEventTime(event, { styleOverrides = null, hiddenCalendars = n
   return visibleEntityIds.some(entityId => !hideTimesForCalendars.includes(entityId));
 }
 
+function getEventFontCalendarId(event, hiddenCalendars = new Set()) {
+  if (event?.isCombinedCalendarEvent && Array.isArray(event.sourceEntityIds)) {
+    return event.sourceEntityIds.find(id => !hiddenCalendars.has(id)) || event.entityId;
+  }
+  return event?.entityId;
+}
+
 function getEventBubbleFontColor(event, { styleOverrides = null, hiddenCalendars = new Set(), eventFontColors = {}, normalizeSingleColor, getEventBackgroundColor, getContrastColor } = {}) {
   if (!event) return 'white';
   if (styleOverrides?.event_font_color) {
     return styleOverrides.event_font_color;
   }
 
-  const visibleEntityIds = event.isCombinedCalendarEvent && Array.isArray(event.sourceEntityIds)
-    ? event.sourceEntityIds.filter(entityId => !hiddenCalendars.has(entityId))
-    : [event.entityId];
-
-  const preferredEntityId = visibleEntityIds[0] || event.entityId;
+  const preferredEntityId = getEventFontCalendarId(event, hiddenCalendars);
   const configuredColor = preferredEntityId
     ? normalizeSingleColor?.(eventFontColors?.[preferredEntityId])
     : null;
@@ -9934,16 +9996,18 @@ function getScheduleVisualInfo(event, { getEventDateTimeInfo, shouldRenderTimedE
   const rendersAsAllDay = isAllDay || shouldRenderTimedEventAsAllDayInSchedule(eventStart, eventEnd);
   const displayTitle = getEventDisplayTitle?.(event) || event.summary || translate('untitledEvent');
   const shouldIncludeStartTime = !isAllDay && rendersAsAllDay && shouldShowTime(event);
+  const startTimeLabel = shouldIncludeStartTime ? formatEventTime(eventStart, { schedule: true }) : '';
 
   return {
     eventStart,
     eventEnd,
     isAllDay,
     rendersAsAllDay,
+    startTimeLabel,
     displayTitle: shouldIncludeStartTime
       ? translate('eventTitleWithStartTime', {
           title: displayTitle,
-          time: formatEventTime(eventStart, { schedule: true })
+          time: startTimeLabel
         })
       : displayTitle
   };
@@ -9981,6 +10045,7 @@ function buildContinuousDaySpanLayout(days, options = {}) {
         span = {
           event,
           displayTitle: daySegment.displayTitle,
+          startTimeLabel: daySegment.startTimeLabel,
           startIndex: dayIndex,
           endIndex: dayIndex,
           startsOnDayAtStartIndex: daySegment.startsOnDay,
@@ -10037,6 +10102,7 @@ function buildContinuousDaySpanLayout(days, options = {}) {
       lanes[span.laneIndex] = {
         event: span.event,
         displayTitle: span.displayTitle,
+        startTimeLabel: span.startTimeLabel,
         spanStartIndex: span.startIndex,
         spanEndIndex: span.endIndex,
         dayIndex,
@@ -10675,6 +10741,7 @@ function renderEventStyleCornerIcon(event, { getEventStyleIconConfig, escapeHtml
 }
 
 function renderEventTitleWithPrefix(event, title, {
+  startTimeLabel = '',
   t,
   escapeHtml,
   getEventStyleOverrides,
@@ -10687,7 +10754,12 @@ function renderEventTitleWithPrefix(event, title, {
   getCalendarBadgeIcon,
   normalizeBackgroundImageUrl
 }) {
-  const titleText = escapeHtml(decodeTitleAmpersands(title || t('untitledEvent')));
+  let titleText = escapeHtml(decodeTitleAmpersands(title || t('untitledEvent')));
+  // Schedule appends the start time to the translated title of a long timed event.
+  const time = startTimeLabel && escapeHtml(startTimeLabel);
+  if (time && titleText.endsWith(time)) {
+    titleText = `<span>${titleText.slice(0, -time.length)}<span class="schedule-start-time">${time}</span></span>`;
+  }
   const styleOverrides = getEventStyleOverrides(event);
   const titleIcon = renderEventStyleIcon(getEventStyleIconConfig(event), { position: 'before_title', escapeHtml });
   const titleHtml = titleIcon ? `${titleIcon}<span>${titleText}</span>` : titleText;
@@ -12588,6 +12660,7 @@ class SkylightCalendarCard extends HTMLElement {
       normalizedWeekCompactDayHeaderSpacing: normalizeNonNegativeNumber(rawConfig.week_compact_day_header_spacing, DEFAULT_CONFIG_VALUES.week_compact_day_header_spacing),
       normalizedCalendarColors: this.normalizeColorMap(rawConfig.colors || {}),
       normalizedEventFontColors: this.normalizeColorMap(rawConfig.event_font_colors || {}),
+      normalizedEventTimeFontColors: normalizeColorMap(rawConfig.event_time_font_colors, { normalizeColor: this.colorToHex.bind(this) }),
       normalizedEventStyles: this.normalizeEventStyles(rawConfig.event_styles || []),
       normalizedDayStyles: this.normalizeDayStyles(
         this.buildDayStyleRules(rawConfig),
@@ -13268,6 +13341,7 @@ class SkylightCalendarCard extends HTMLElement {
 
     const normalizedFontColor = this.normalizeSingleColor(style.event_font_color ?? style.font_color);
     if (normalizedFontColor) normalized.event_font_color = normalizedFontColor;
+    setIfDefined('event_time_font_color', this.colorToHex(style.event_time_font_color));
 
     const normalizedOpacity = this.normalizeEventStyleOpacity(style.opacity);
     if (normalizedOpacity !== null) normalized.opacity = normalizedOpacity;
@@ -16081,7 +16155,7 @@ class SkylightCalendarCard extends HTMLElement {
             <div class="all-day-event ${extendsBeforeVisibleRange ? 'continues-prev' : ''} ${extendsAfterVisibleRange ? 'continues-next' : ''} ${showTitle && visibleDaySpan > 1 ? 'leading-span-title' : ''}"
                  style="${eventStyle} --event-bubble-font-size: ${this.getEventBubbleFontSize(event)}; --event-time-font-size: ${this.getEventTimeFontSize(event)}; --event-bubble-text-color: ${this.getEventBubbleFontColor(event)};${spanStyle}"${spanDataAttribute}
                  data-event='${JSON.stringify(event).replace(/&/g, "&amp;").replace(/'/g, "&#39;")}'>
-              <div class="all-day-event-title ${showTitle && visibleDaySpan > 1 ? 'spans-multiple-days' : ''}">${showTitle ? this.renderEventTitleWithPrefix(event, displayTitle || this.getEventDisplayTitle(event)) : ''}</div>
+              <div class="all-day-event-title ${showTitle && visibleDaySpan > 1 ? 'spans-multiple-days' : ''}">${showTitle ? this.renderEventTitleWithPrefix(event, displayTitle || this.getEventDisplayTitle(event), lane.startTimeLabel) : ''}</div>
               ${this.renderEventStyleCornerIcon(event)}
             </div>
           `;
@@ -16306,11 +16380,13 @@ class SkylightCalendarCard extends HTMLElement {
     });
   }
 
-  renderEventTitleWithPrefix(event, title) {
+  renderEventTitleWithPrefix(event, title, startTimeLabel = '') {
+    const styleOverrides = this.getEventStyleOverrides(event);
     return renderEventTitleWithPrefix(event, title, {
+      startTimeLabel: startTimeLabel && this.getEventTimeFontColor(event, styleOverrides) ? startTimeLabel : '',
       t: (key) => this.t(key),
       escapeHtml: (value) => this.escapeHtml(value),
-      getEventStyleOverrides: (titleEvent) => this.getEventStyleOverrides(titleEvent),
+      getEventStyleOverrides: () => styleOverrides,
       getEventStyleIconConfig: (titleEvent) => this.getEventStyleIconConfig(titleEvent),
       normalizeEventTitlePrefixMode: (mode) => this.normalizeEventTitlePrefixMode(mode),
       configuredEventTitlePrefix: this._config.event_title_prefix,
@@ -16366,6 +16442,11 @@ class SkylightCalendarCard extends HTMLElement {
       styleOverrides: event ? this.getEventStyleOverrides(event) : null,
       useShortLocation: this._config?.use_short_location
     });
+  }
+
+  getEventTimeFontColor(event, styleOverrides = this.getEventStyleOverrides(event)) {
+    return styleOverrides?.event_time_font_color
+      || this._config?.event_time_font_colors?.[getEventFontCalendarId(event, this._hiddenCalendars)];
   }
 
   getEventBubbleFontColor(event) {
@@ -17323,6 +17404,8 @@ class SkylightCalendarCard extends HTMLElement {
       ? `border-left: 4px solid ${primaryColor};`
       : 'border-left: none;';
     const extraStyleParts = [];
+    const timeColor = this.getEventTimeFontColor(event, styleOverrides);
+    if (timeColor) extraStyleParts.push(`--event-time-font-color: ${timeColor};`);
     const isMutedPastEvent = this._config?.past_event_mode === 'muted' && this.isPastEvent(event);
     if (isMutedPastEvent && styleOverrides?.opacity === undefined) {
       extraStyleParts.push('opacity: 0.55;');
@@ -17434,6 +17517,7 @@ class SkylightCalendarCard extends HTMLElement {
       startsOnDay: eventStart >= dayStart && eventStart < nextDayStart,
       endsOnDay: eventEnd > dayStart && eventEnd <= nextDayStart,
       displayTitle: scheduleVisualInfo?.displayTitle || this.getEventDisplayTitle(event),
+      startTimeLabel: scheduleVisualInfo?.startTimeLabel,
       rendersAsAllDay
     };
   }

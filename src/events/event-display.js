@@ -135,17 +135,20 @@ export function shouldShowEventTime(event, { styleOverrides = null, hiddenCalend
   return visibleEntityIds.some(entityId => !hideTimesForCalendars.includes(entityId));
 }
 
+export function getEventFontCalendarId(event, hiddenCalendars = new Set()) {
+  if (event?.isCombinedCalendarEvent && Array.isArray(event.sourceEntityIds)) {
+    return event.sourceEntityIds.find(id => !hiddenCalendars.has(id)) || event.entityId;
+  }
+  return event?.entityId;
+}
+
 export function getEventBubbleFontColor(event, { styleOverrides = null, hiddenCalendars = new Set(), eventFontColors = {}, normalizeSingleColor, getEventBackgroundColor, getContrastColor } = {}) {
   if (!event) return 'white';
   if (styleOverrides?.event_font_color) {
     return styleOverrides.event_font_color;
   }
 
-  const visibleEntityIds = event.isCombinedCalendarEvent && Array.isArray(event.sourceEntityIds)
-    ? event.sourceEntityIds.filter(entityId => !hiddenCalendars.has(entityId))
-    : [event.entityId];
-
-  const preferredEntityId = visibleEntityIds[0] || event.entityId;
+  const preferredEntityId = getEventFontCalendarId(event, hiddenCalendars);
   const configuredColor = preferredEntityId
     ? normalizeSingleColor?.(eventFontColors?.[preferredEntityId])
     : null;
@@ -161,16 +164,18 @@ export function getScheduleVisualInfo(event, { getEventDateTimeInfo, shouldRende
   const rendersAsAllDay = isAllDay || shouldRenderTimedEventAsAllDayInSchedule(eventStart, eventEnd);
   const displayTitle = getEventDisplayTitle?.(event) || event.summary || translate('untitledEvent');
   const shouldIncludeStartTime = !isAllDay && rendersAsAllDay && shouldShowTime(event);
+  const startTimeLabel = shouldIncludeStartTime ? formatEventTime(eventStart, { schedule: true }) : '';
 
   return {
     eventStart,
     eventEnd,
     isAllDay,
     rendersAsAllDay,
+    startTimeLabel,
     displayTitle: shouldIncludeStartTime
       ? translate('eventTitleWithStartTime', {
           title: displayTitle,
-          time: formatEventTime(eventStart, { schedule: true })
+          time: startTimeLabel
         })
       : displayTitle
   };

@@ -141,6 +141,7 @@ const CONFIG_COVERAGE_INVENTORY = {
   event_calendar_friendly_name: 'setConfig applies visual layout and styling options',
   event_title_prefix: 'setConfig schema keeps normalized fields from being overwritten by raw config',
   event_font_colors: 'editor color swatches show effective calendar and event font colors',
+  event_time_font_colors: 'event time colors follow visible calendars and independent style priorities',
   event_styles: 'setConfig schema keeps normalized fields from being overwritten by raw config',
   day_styles: 'setConfig applies visual layout and styling options',
   day_badges: 'setConfig schema keeps normalized fields from being overwritten by raw config',
@@ -7356,6 +7357,40 @@ test('event font color precedence and fallback contrast use final custom backgro
   assert.equal(fallback.getEventBubbleFontColor(event), 'white');
 });
 
+test('event time colors follow visible calendars and independent style priorities', () => {
+  const config = {
+    entities: ['calendar.a', 'calendar.b'],
+    combine_calendars: true,
+    event_font_colors: { 'calendar.a': '#123456' },
+    event_time_font_colors: { 'calendar.a': '#abc', 'calendar.b': 'teal', 'calendar.c': 'invalid;' }
+  };
+  const a = { entityId: 'calendar.a', color: '#ff0000', summary: 'Practice', start: { dateTime: '2026-05-01T10:00:00Z' }, end: { dateTime: '2026-05-01T11:00:00Z' } };
+  const b = { ...a, entityId: 'calendar.b', color: '#00ff00' };
+  const card = makeCard(config);
+  assert.deepEqual(card._config.event_time_font_colors, { 'calendar.a': '#AABBCC', 'calendar.b': '#008080' });
+  assert.equal(card.getEventBubbleFontColor(a), '#123456');
+  assert.match(card.getEventStyle(a), /--event-time-font-color: #AABBCC;/);
+  const [combined] = card.combineDuplicateCalendarEvents([a, b]);
+  assert.equal(combined.isCombinedCalendarEvent, true);
+  assert.match(card.getEventStyle(combined), /--event-time-font-color: #AABBCC;/);
+  card._hiddenCalendars.add('calendar.a');
+  assert.match(card.getEventStyle(combined), /--event-time-font-color: #008080;/);
+
+  const styled = makeCard({ ...config, event_styles: [
+    { match: { title: 'Practice' }, style: { event_time_font_color: '#123abc' } },
+    { match: { calendar: 'calendar.b' }, priority: 5, style: { event_time_font_color: '#fed' } },
+    { match: { title: 'Practice' }, priority: 9, style: { font_color: '#555555', event_time_font_color: 'invalid;' } }
+  ] });
+  assert.equal(styled.getEventBubbleFontColor(combined), '#555555');
+  assert.match(styled.getEventStyle(combined), /--event-time-font-color: #FFEEDD;/);
+  styled._hiddenCalendars.add('calendar.b');
+  assert.match(styled.getEventStyle(combined), /--event-time-font-color: #123ABC;/);
+
+  const inherited = makeCard({ ...config, event_time_font_colors: { 'calendar.b': '#abc' } });
+  assert.doesNotMatch(inherited.getEventStyle(combined), /--event-time-font-color/);
+  assert.doesNotMatch(makeCard().getEventStyle(a), /--event-time-font-color/);
+});
+
 test('combined uses configured neutral custom color', () => {
   const card = makeCard({
     entities: ['calendar.a', 'calendar.b'],
@@ -7844,6 +7879,9 @@ test('editor color swatches show effective calendar and event font colors', () =
   assert.equal(editor.getColorValue('event_font_colors', 'calendar.family'), '#FFFFFF');
   assert.equal(editor.getColorValue('event_font_colors', 'calendar.work'), '#000000');
   assert.equal(editor.getColorValue('event_font_colors', 'calendar.school'), '#123456');
+  assert.equal(editor.getColorValue('event_time_font_colors', 'calendar.school'), '#123456');
+  editor._config.event_font_colors['calendar.school'] = 'navy';
+  assert.equal(editor.getColorValue('event_time_font_colors', 'calendar.school'), '#000080');
 });
 
 test('hide_times_for_calendars applies across agenda, week-standard, week-compact, and month renderers', () => {
