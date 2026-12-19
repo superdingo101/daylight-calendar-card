@@ -78,6 +78,7 @@ export function renderEventStyleCornerIcon(event, { getEventStyleIconConfig, esc
 }
 
 export function renderEventTitleWithPrefix(event, title, {
+  startTimeLabel = '',
   t,
   escapeHtml,
   getEventStyleOverrides,
@@ -90,7 +91,12 @@ export function renderEventTitleWithPrefix(event, title, {
   getCalendarBadgeIcon,
   normalizeBackgroundImageUrl
 }) {
-  const titleText = escapeHtml(decodeTitleAmpersands(title || t('untitledEvent')));
+  let titleText = escapeHtml(decodeTitleAmpersands(title || t('untitledEvent')));
+  // Schedule appends the start time to the translated title of a long timed event.
+  const time = startTimeLabel && escapeHtml(startTimeLabel);
+  if (time && titleText.endsWith(time)) {
+    titleText = `<span>${titleText.slice(0, -time.length)}<span class="schedule-start-time">${time}</span></span>`;
+  }
   const styleOverrides = getEventStyleOverrides(event);
   const titleIcon = renderEventStyleIcon(getEventStyleIconConfig(event), { position: 'before_title', escapeHtml });
   const titleHtml = titleIcon ? `${titleIcon}<span>${titleText}</span>` : titleText;

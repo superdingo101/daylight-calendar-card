@@ -240,6 +240,18 @@ A plain `match.title` string uses case-insensitive substring matching against th
   Per-rule override of the event title font size. Accepts a number (pixels) or CSS length string.
 </ParamField>
 
+<ParamField path="style.event_time_font_color" type="string">
+  Changes only the time label for matching events. This overrides the calendar's [time color](/configuration/appearance) independently of the title color.
+
+  ```yaml
+  event_styles:
+    - match:
+        title: "Practice"
+      style:
+        event_time_font_color: "#FFCC80"
+  ```
+</ParamField>
+
 <ParamField path="style.event_time_font_size" type="string | number">
   Per-rule override of the event time font size. Accepts a number (pixels) or CSS length string.
 </ParamField>

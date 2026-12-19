@@ -141,6 +141,7 @@ import {
 import {
   getDisplayLocation as getDisplayLocationHelper,
   getEventBubbleFontColor as getEventBubbleFontColorHelper,
+  getEventFontCalendarId,
   getEventFontSizeDisplayValue,
   getModalCalendarBadgesForEvent as getModalCalendarBadgesForEventHelper,
   getScheduleVisualInfo as getScheduleVisualInfoHelper,
@@ -987,6 +988,7 @@ class SkylightCalendarCard extends HTMLElement {
       normalizedWeekCompactDayHeaderSpacing: normalizeNonNegativeNumber(rawConfig.week_compact_day_header_spacing, DEFAULT_CONFIG_VALUES.week_compact_day_header_spacing),
       normalizedCalendarColors: this.normalizeColorMap(rawConfig.colors || {}),
       normalizedEventFontColors: this.normalizeColorMap(rawConfig.event_font_colors || {}),
+      normalizedEventTimeFontColors: normalizeColorMapHelper(rawConfig.event_time_font_colors, { normalizeColor: this.colorToHex.bind(this) }),
       normalizedEventStyles: this.normalizeEventStyles(rawConfig.event_styles || []),
       normalizedDayStyles: this.normalizeDayStyles(
         this.buildDayStyleRules(rawConfig),
@@ -1667,6 +1669,7 @@ class SkylightCalendarCard extends HTMLElement {
 
     const normalizedFontColor = this.normalizeSingleColor(style.event_font_color ?? style.font_color);
     if (normalizedFontColor) normalized.event_font_color = normalizedFontColor;
+    setIfDefined('event_time_font_color', this.colorToHex(style.event_time_font_color));
 
     const normalizedOpacity = this.normalizeEventStyleOpacity(style.opacity);
     if (normalizedOpacity !== null) normalized.opacity = normalizedOpacity;
@@ -4480,7 +4483,7 @@ class SkylightCalendarCard extends HTMLElement {
             <div class="all-day-event ${extendsBeforeVisibleRange ? 'continues-prev' : ''} ${extendsAfterVisibleRange ? 'continues-next' : ''} ${showTitle && visibleDaySpan > 1 ? 'leading-span-title' : ''}"
                  style="${eventStyle} --event-bubble-font-size: ${this.getEventBubbleFontSize(event)}; --event-time-font-size: ${this.getEventTimeFontSize(event)}; --event-bubble-text-color: ${this.getEventBubbleFontColor(event)};${spanStyle}"${spanDataAttribute}
                  data-event='${JSON.stringify(event).replace(/&/g, "&amp;").replace(/'/g, "&#39;")}'>
-              <div class="all-day-event-title ${showTitle && visibleDaySpan > 1 ? 'spans-multiple-days' : ''}">${showTitle ? this.renderEventTitleWithPrefix(event, displayTitle || this.getEventDisplayTitle(event)) : ''}</div>
+              <div class="all-day-event-title ${showTitle && visibleDaySpan > 1 ? 'spans-multiple-days' : ''}">${showTitle ? this.renderEventTitleWithPrefix(event, displayTitle || this.getEventDisplayTitle(event), lane.startTimeLabel) : ''}</div>
               ${this.renderEventStyleCornerIcon(event)}
             </div>
           `;
@@ -4705,11 +4708,13 @@ class SkylightCalendarCard extends HTMLElement {
     });
   }
 
-  renderEventTitleWithPrefix(event, title) {
+  renderEventTitleWithPrefix(event, title, startTimeLabel = '') {
+    const styleOverrides = this.getEventStyleOverrides(event);
     return renderEventTitleWithPrefixHtml(event, title, {
+      startTimeLabel: startTimeLabel && this.getEventTimeFontColor(event, styleOverrides) ? startTimeLabel : '',
       t: (key) => this.t(key),
       escapeHtml: (value) => this.escapeHtml(value),
-      getEventStyleOverrides: (titleEvent) => this.getEventStyleOverrides(titleEvent),
+      getEventStyleOverrides: () => styleOverrides,
       getEventStyleIconConfig: (titleEvent) => this.getEventStyleIconConfig(titleEvent),
       normalizeEventTitlePrefixMode: (mode) => this.normalizeEventTitlePrefixMode(mode),
       configuredEventTitlePrefix: this._config.event_title_prefix,
@@ -4765,6 +4770,11 @@ class SkylightCalendarCard extends HTMLElement {
       styleOverrides: event ? this.getEventStyleOverrides(event) : null,
       useShortLocation: this._config?.use_short_location
     });
+  }
+
+  getEventTimeFontColor(event, styleOverrides = this.getEventStyleOverrides(event)) {
+    return styleOverrides?.event_time_font_color
+      || this._config?.event_time_font_colors?.[getEventFontCalendarId(event, this._hiddenCalendars)];
   }
 
   getEventBubbleFontColor(event) {
@@ -5722,6 +5732,8 @@ class SkylightCalendarCard extends HTMLElement {
       ? `border-left: 4px solid ${primaryColor};`
       : 'border-left: none;';
     const extraStyleParts = [];
+    const timeColor = this.getEventTimeFontColor(event, styleOverrides);
+    if (timeColor) extraStyleParts.push(`--event-time-font-color: ${timeColor};`);
     const isMutedPastEvent = this._config?.past_event_mode === 'muted' && this.isPastEvent(event);
     if (isMutedPastEvent && styleOverrides?.opacity === undefined) {
       extraStyleParts.push('opacity: 0.55;');
@@ -5833,6 +5845,7 @@ class SkylightCalendarCard extends HTMLElement {
       startsOnDay: eventStart >= dayStart && eventStart < nextDayStart,
       endsOnDay: eventEnd > dayStart && eventEnd <= nextDayStart,
       displayTitle: scheduleVisualInfo?.displayTitle || this.getEventDisplayTitle(event),
+      startTimeLabel: scheduleVisualInfo?.startTimeLabel,
       rendersAsAllDay
     };
   }

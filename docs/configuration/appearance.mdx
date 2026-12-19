@@ -9,12 +9,11 @@ The Daylight Calendar Card gives you extensive control over its visual presentat
 <Tip>
   Looking for font size, event text, time text, or location text settings?
 
-  Font-related display options are documented in [Display Options](/configuration/display), including:
+  See [Display Options](/configuration/display) for font sizes. The color settings below control text and time colors separately.
 
   - `event_font_size`
   - `event_time_font_size`
   - `event_location_font_size`
-  - `event_font_colors`
 </Tip>
 
 ## Calendar Colors
@@ -38,6 +37,21 @@ The Daylight Calendar Card gives you extensive control over its visual presentat
     calendar.family: "#ffffff"
     calendar.work: "#ffffff"
   ```
+</ParamField>
+
+<ParamField path="event_time_font_colors" type="map">
+  Set the time label color for each calendar. In the visual editor, open **Colors & styling → Event font colors** and select the **Time** swatch next to **Text**. Select **Reset time** to follow the event text color again.
+
+  ```yaml
+  event_font_colors:
+    calendar.family: "#FFFFFF"
+    calendar.work: "#111111"
+  event_time_font_colors:
+    calendar.family: "#CDE8FF"
+    calendar.work: "#555555"
+  ```
+
+  A matching [event style](/advanced/event-styles) with `event_time_font_color` takes priority. Combined events use the first visible source calendar for both color maps. If that calendar has no time color, the time follows the event text.
 </ParamField>
 
 ## Event Color Modes

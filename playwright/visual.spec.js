@@ -2747,6 +2747,91 @@ test('Week Compact weekday styling and spacing keep natural header contents visi
   await expect(card.locator('.week-day-name').first()).toHaveCSS('color', 'rgb(249, 115, 22)');
 });
 
+test('issue 576: event times use the calendar color, rule override or inherited text color across views', async ({ page }) => {
+  await page.goto(`file://${path.join(process.cwd(), 'playwright', 'ha-fixture.html')}`);
+  for (const [view, selector] of Object.entries({
+    month: '.event-time',
+    'week-compact': '.week-compact-event-time',
+    'week-standard': '.week-standard-event-time',
+    agenda: '.agenda-event-time'
+  })) {
+    await page.evaluate((params) => window.renderCalendarCard(params), {
+      config: {
+        entities: ['calendar.family', 'calendar.work'],
+        default_view: view,
+        event_font_colors: { 'calendar.family': '#112233', 'calendar.work': '#334455' },
+        event_time_font_colors: { 'calendar.family': '#abcdef' },
+        event_styles: [{ match: { title: 'Practice' }, style: { event_time_font_color: '#f80' } }],
+        show_all_events_month: true
+      },
+      events: {
+        'calendar.family': [
+          { summary: 'Coffee', start: '2026-03-15T11:00:00Z', end: '2026-03-15T12:00:00Z' },
+          { summary: 'Practice', start: '2026-03-15T13:00:00Z', end: '2026-03-15T14:00:00Z' },
+          { summary: 'Camp &amp; Swim', start: '2026-03-16T11:00:00Z', end: '2026-03-17T14:00:00Z' }
+        ],
+        'calendar.work': [{ summary: 'Meeting', start: '2026-03-15T15:00:00Z', end: '2026-03-15T16:00:00Z' }]
+      }
+    });
+    const card = page.locator('skylight-calendar-card');
+    const event = (title) => card.locator('[data-event]').filter({ hasText: title }).first();
+    await expect(event('Coffee')).toHaveCSS('color', 'rgb(17, 34, 51)');
+    await expect(event('Coffee').locator(selector)).toHaveCSS('color', 'rgb(171, 205, 239)');
+    await expect(event('Practice').locator(selector)).toHaveCSS('color', 'rgb(255, 136, 0)');
+    await expect(event('Meeting').locator(selector)).toHaveCSS('color', 'rgb(51, 68, 85)');
+    if (view === 'month') {
+      await card.evaluate((el) => {
+        const day = new Date('2026-03-15T12:00:00Z');
+        el.showDayModal(day, el.getEventsForDay(day));
+      });
+      const coffee = card.locator('.day-modal-event').filter({ hasText: 'Coffee' });
+      await expect(coffee.locator('.day-modal-event-meta')).toHaveCSS('color', 'rgb(171, 205, 239)');
+    }
+    if (view === 'week-standard') {
+      const camp = event('Camp & Swim');
+      await expect(camp.locator('.all-day-event-title')).toHaveCSS('color', 'rgb(17, 34, 51)');
+      await expect(camp.locator('.schedule-start-time')).toHaveCSS('color', 'rgb(171, 205, 239)');
+    }
+  }
+});
+
+test('issue 576: mobile editor sets and resets the time swatch for just one calendar', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(`file://${path.join(process.cwd(), 'playwright', 'ha-fixture.html')}`);
+  await page.evaluate(() => {
+    const editor = document.createElement('daylight-calendar-card-editor');
+    editor.hass = { states: {}, themes: { darkMode: false } };
+    editor.setConfig({
+      entities: ['calendar.family', 'calendar.work'],
+      event_font_colors: { 'calendar.family': '#112233' },
+      event_time_font_colors: { 'calendar.work': '#123456' }
+    });
+    editor.addEventListener('config-changed', (event) => { window.editedConfig = event.detail.config; });
+    document.getElementById('app').appendChild(editor);
+    editor.querySelectorAll('details:has(.event-font-row)').forEach((section) => { section.open = true; });
+  });
+  const editor = page.locator('daylight-calendar-card-editor');
+  const row = editor.locator('.event-font-row').first();
+  await expect(row).toBeVisible();
+  expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth)).toBe(true);
+  const time = row.locator('[data-color-field="event_time_font_colors"]');
+  const reset = row.locator('[data-clear-map-key]');
+  await expect(time).toHaveCSS('background-color', 'rgb(17, 34, 51)');
+  await expect(reset).toBeDisabled();
+  await time.click();
+  await editor.locator('#color-picker-hex').fill('#abcdef');
+  await editor.locator('[data-color-confirm]').click();
+  await expect(time).toHaveCSS('background-color', 'rgb(171, 205, 239)');
+  expect(await page.evaluate(() => window.editedConfig.event_time_font_colors['calendar.family'].toUpperCase())).toBe('#ABCDEF');
+  await reset.click();
+  await expect(time).toHaveCSS('background-color', 'rgb(17, 34, 51)');
+  await expect(reset).toBeDisabled();
+  expect(await page.evaluate(() => window.editedConfig.event_time_font_colors)).toEqual({ 'calendar.work': '#123456' });
+  expect(await page.evaluate(() => window.editedConfig.event_font_colors)).toEqual({ 'calendar.family': '#112233' });
+  await editor.locator('[data-clear-map-key="calendar.work"]').click();
+  expect(await page.evaluate(() => window.editedConfig.event_time_font_colors)).toBeUndefined();
+});
+
 test('Week Compact editor controls stay contained at mobile editor width', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   const fixtureUrl = `file://${path.join(process.cwd(), 'playwright', 'ha-fixture.html')}`;
